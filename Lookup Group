@@ -4,18 +4,26 @@ Sub Tester()
     Dim ws1 As Worksheet
     Dim wsGroup As Worksheet
     Dim lastRow1 As Long
-    Dim lastRow3 As Long
     Dim lookupKey As Variant
     Dim matchRow As Range
     Dim i As Long
 
     ' === Open Workbook 1 ===
-    Set wb1 = Workbooks.Open("C:\Users\burger.ty\Downloads\Detail Payment Report 2025-07-09 to 2025-07-15")
+    Set wb1 = Workbooks.Open("")
     Set ws1 = wb1.Sheets(1) ' First sheet in Workbook 1
 
     ' === Open Workbook 2 ===
-    Set wb2 = Workbooks.Open("C:\Users\burger.ty\OneDrive - Aesthetic Answer Co., Ltd. (Head office)\Work\2025_SLC_MasterService_Final")
+    Set wb2 = Workbooks.Open("")
+    
+    ' Check if Group Package sheet exists
+    On Error Resume Next
     Set wsGroup = wb2.Sheets("Group Package")
+    On Error GoTo 0
+    
+    If wsGroup Is Nothing Then
+        MsgBox "Sheet 'Group Package' not found in Workbook 2", vbCritical
+        Exit Sub
+    End If
 
     ' === Clear Columns G:I in ws1 based on the last row of Column F ===
     lastRow1 = ws1.Cells(ws1.Rows.Count, "F").End(xlUp).Row
@@ -25,6 +33,7 @@ Sub Tester()
     For i = 2 To lastRow1
         lookupKey = ws1.Cells(i, "J").Value
 
+        ' Check if lookupKey is not empty
         If Not IsEmpty(lookupKey) Then
             Set matchRow = wsGroup.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
 
@@ -32,6 +41,11 @@ Sub Tester()
                 ws1.Cells(i, "G").Value = wsGroup.Cells(matchRow.Row, "D").Value
                 ws1.Cells(i, "H").Value = wsGroup.Cells(matchRow.Row, "E").Value
                 ws1.Cells(i, "I").Value = wsGroup.Cells(matchRow.Row, "F").Value
+            Else
+                ' If no match found, clear cells in G, H, I
+                ws1.Cells(i, "G").ClearContents
+                ws1.Cells(i, "H").ClearContents
+                ws1.Cells(i, "I").ClearContents
             End If
         End If
     Next i
