@@ -14,11 +14,11 @@ Sub LookupGroupAndMasterService()
     Dim i As Long
 
     ' === เปิดไฟล์ 1 ===
-    Set wb1 = Workbooks.Open("Path")
+    Set wb1 = Workbooks.Open("C:\Users\burger.ty\Downloads\Detail Payment Report 2025-07-09 to 2025-07-15")
     Set ws1 = wb1.Sheets(1) ' เปลี่ยนชื่อชีทถ้าจำเป็น
 
     ' === เปิดไฟล์ 2 ===
-    Set wb2 = Workbooks.Open("Path")
+    Set wb2 = Workbooks.Open(C:\Users\burger.ty\OneDrive - Aesthetic Answer Co., Ltd. (Head office)\Work\2025_SLC_MasterService_Final")
     Set wsGroup = wb2.Sheets("Group Package")
     Set wsMaster = wb2.Sheets("MasterService")
     Set wsProduct = wb2.Sheets("ProductinCat.Group.Type")
@@ -43,23 +43,24 @@ Sub LookupGroupAndMasterService()
             End If
         End If
     Next i
-
-    ' === ขั้นที่ 2: ค้นจาก Column K ใน MasterService (Column D -> G,H,I) ===
+    ' ขั้นที่ 2: ค้นจาก Column K ใน MasterService (Column D -> G,H,I)
     For i = 2 To lastRow2
         lookupKey = ws1.Cells(i, "K").Value
 
         If Not IsEmpty(lookupKey) Then
-            Set matchRow = wsMaster.Range("D:D").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
-
-            If Not matchRow Is Nothing Then
-                ' เขียนทับ G,H,I ด้วยข้อมูลจาก MasterService
-                ws1.Cells(i, "G").Value = wsMaster.Cells(matchRow.Row, "G").Value
-                ws1.Cells(i, "H").Value = wsMaster.Cells(matchRow.Row, "H").Value
-                ws1.Cells(i, "I").Value = wsMaster.Cells(matchRow.Row, "I").Value
+            ' ตรวจสอบว่าในคอลัมน์ G, H, I มีข้อมูลหรือไม่
+            If IsEmpty(ws1.Cells(i, "G").Value) Then
+                Set matchRow = wsMaster.Range("D:D").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
+    
+                If Not matchRow Is Nothing Then
+                    ' เขียนทับ G,H,I ด้วยข้อมูลจาก MasterService
+                    ws1.Cells(i, "G").Value = wsMaster.Cells(matchRow.Row, "G").Value
+                    ws1.Cells(i, "H").Value = wsMaster.Cells(matchRow.Row, "H").Value
+                    ws1.Cells(i, "I").Value = wsMaster.Cells(matchRow.Row, "I").Value
+                End If
             End If
-        End If
+        End If    
     Next i
-
     ' === ขั้นที่ 3: ค้นจาก Column K ใน ProductinCat.Group.Type (Column A -> C,D,E) ===
     For i = 2 To lastRow2
         lookupKey = ws1.Cells(i, "K").Value
