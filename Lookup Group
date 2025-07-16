@@ -3,25 +3,32 @@ Sub Tester()
     Dim wb2 As Workbook
     Dim ws1 As Worksheet
     Dim wsGroup As Worksheet
+    Dim wsMaster As Worksheet
     Dim lastRow1 As Long
     Dim lookupKey As Variant
     Dim matchRow As Range
     Dim i As Long
 
     ' === Open Workbook 1 ===
-    Set wb1 = Workbooks.Open("")
+    Set wb1 = Workbooks.Open("Path\to\your\Workbook1.xlsx")
     Set ws1 = wb1.Sheets(1) ' First sheet in Workbook 1
 
     ' === Open Workbook 2 ===
-    Set wb2 = Workbooks.Open("")
+    Set wb2 = Workbooks.Open("Path\to\your\Workbook2.xlsx")
     
     ' Check if Group Package sheet exists
     On Error Resume Next
-    Set wsGroup = wb2.Sheets("Group Package")
+    Set wsGroup = wb2.Sheets("GroupPackage")
+    Set wsMaster = wb2.Sheets("MasterService")
     On Error GoTo 0
     
     If wsGroup Is Nothing Then
-        MsgBox "Sheet 'Group Package' not found in Workbook 2", vbCritical
+        MsgBox "Sheet 'GroupPackage' not found in Workbook 2", vbCritical
+        Exit Sub
+    End If
+
+    If wsMaster Is Nothing Then
+        MsgBox "Sheet 'MasterService' not found in Workbook 2", vbCritical
         Exit Sub
     End If
 
@@ -29,7 +36,7 @@ Sub Tester()
     lastRow1 = ws1.Cells(ws1.Rows.Count, "F").End(xlUp).Row
     ws1.Range("G2:I" & lastRow1).ClearContents
 
-    ' === ขั้นที่ 1: ค้นจาก Column J ใน Group Package (Column A -> D,E,F) ===
+    ' === Step 1: Lookup in Group Package (Column A -> D,E,F) ===
     For i = 2 To lastRow1
         lookupKey = ws1.Cells(i, "J").Value
 
@@ -50,5 +57,35 @@ Sub Tester()
         End If
     Next i
 
+    ' === Step 1 Completed ===
     MsgBox "Step 1 completed: Data from Group Package populated.", vbInformation
+
+    ' === Step 2: Sort Column G from A to Z ===
+    ws1.Range("G2:G" & lastRow1).Sort Key1:=ws1.Range("G2"), Order1:=xlAscending, Header:=xlNo
+
+    ' === Step 3: Lookup in MasterService for Column K ===
+    lastRow1 = ws1.Cells(ws1.Rows.Count, "G").End(xlUp).Row ' Recalculate lastRow after sorting
+
+    For i = 2 To lastRow1
+        lookupKey = ws1.Cells(i, "K").Value
+
+        ' Check if lookupKey is not empty
+        If Not IsEmpty(lookupKey) Then
+            Set matchRow = wsMaster.Range("D:D").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
+
+            If Not matchRow Is Nothing Then
+                ws1.Cells(i, "G").Value = wsMaster.Cells(matchRow.Row, "G").Value
+                ws1.Cells(i, "H").Value = wsMaster.Cells(matchRow.Row, "H").Value
+                ws1.Cells(i, "I").Value = wsMaster.Cells(matchRow.Row, "I").Value
+            Else
+                ' If no match found, clear cells in G, H, I
+                ws1.Cells(i, "G").ClearContents
+                ws1.Cells(i, "H").ClearContents
+                ws1.Cells(i, "I").ClearContents
+            End If
+        End If
+    Next i
+
+    ' === Step 3 Completed ===
+    MsgBox "Step 3 completed: Data from MasterService populated.", vbInformation
 End Sub
