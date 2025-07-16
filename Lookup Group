@@ -5,6 +5,7 @@ Sub Tester()
     Dim wsGroup As Worksheet
     Dim wsMaster As Worksheet
     Dim wsProduct as Worksheet
+    Dim wsAmount as Worksheet
     Dim lastRow1 As Long
     Dim lookupKey As Variant
     Dim matchRow As Range
@@ -22,6 +23,7 @@ Sub Tester()
     Set wsGroup = wb2.Sheets("GroupPackage")
     Set wsMaster = wb2.Sheets("MasterService")
     Set wsProduct = wb2.Sheets("ProductGroup")
+    Set wsAmount = wb2.Sheets("Amount")
     On Error GoTo 0
     
     If wsGroup Is Nothing Then
@@ -110,8 +112,33 @@ Sub Tester()
         End If
     Next i
 
-    ' === Step 3 Completed ===
-    MsgBox "Step 3 completed", vbInformation
+    MsgBox "Step 3 completed: Data from Product populated.", vbInformation
+
+    For i = 2 To lastRow1
+        ' Check if Columns G, H, I are empty before searching in Column K
+        If IsEmpty(ws1.Cells(i, "G")) And IsEmpty(ws1.Cells(i, "H")) And IsEmpty(ws1.Cells(i, "I")) Then
+            lookupKey = ws1.Cells(i, "K").Value
+
+            ' Check if lookupKey is not empty
+            If Not IsEmpty(lookupKey) Then
+                Set matchRow = wsAmount.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
+
+                If Not matchRow Is Nothing Then
+                    ws1.Cells(i, "G").Value = wsProduct.Cells(matchRow.Row, "D").Value
+                    ws1.Cells(i, "H").Value = wsProduct.Cells(matchRow.Row, "E").Value
+                    ws1.Cells(i, "I").Value = wsProduct.Cells(matchRow.Row, "F").Value
+                Else
+                    ' If no match found, clear cells in G, H, I
+                    ws1.Cells(i, "G").ClearContents
+                    ws1.Cells(i, "H").ClearContents
+                    ws1.Cells(i, "I").ClearContents
+                End If
+            End If
+        End If
+    Next i
+
+    ' === Step 4 Completed ===
+    MsgBox "Step 4 completed", vbInformation
 End Sub
 
 
