@@ -1,32 +1,24 @@
-Sub LookupGroupAndMasterService()
-
+Sub Tester()
     Dim wb1 As Workbook
     Dim wb2 As Workbook
     Dim ws1 As Worksheet
     Dim wsGroup As Worksheet
-    Dim wsMaster As Worksheet
-    Dim wsProduct As Worksheet
-    Dim wsBU As Worksheet
-    Dim wsBranch As Worksheet
     Dim lastRow1 As Long
+    Dim lastRow3 As Long
     Dim lookupKey As Variant
     Dim matchRow As Range
     Dim i As Long
 
-    ' === เปิดไฟล์ 1 ===
+    ' === Open Workbook 1 ===
     Set wb1 = Workbooks.Open("C:\Users\burger.ty\Downloads\Detail Payment Report 2025-07-09 to 2025-07-15")
-    Set ws1 = wb1.Sheets(1) ' เปลี่ยนชื่อชีทถ้าจำเป็น
+    Set ws1 = wb1.Sheets(1) ' First sheet in Workbook 1
 
-    ' === เปิดไฟล์ 2 ===
-    Set wb2 = Workbooks.Open(C:\Users\burger.ty\OneDrive - Aesthetic Answer Co., Ltd. (Head office)\Work\2025_SLC_MasterService_Final")
+    ' === Open Workbook 2 ===
+    Set wb2 = Workbooks.Open("C:\Users\burger.ty\OneDrive - Aesthetic Answer Co., Ltd. (Head office)\Work\2025_SLC_MasterService_Final")
     Set wsGroup = wb2.Sheets("Group Package")
-    Set wsMaster = wb2.Sheets("MasterService")
-    Set wsProduct = wb2.Sheets("ProductinCat.Group.Type")
-    Set wsBU = wb2.Sheets("BU,Category ")
 
-    ' === เคลียร์ข้อมูลใน Column G:I ค้นหา ===
-    lastRow1 = ws1.Cells(ws1.Rows.Count, "J").End(xlUp).Row
-    lastRow2 = ws1.Cells(ws1.Rows.Count, "K").End(xlUp).Row
+    ' === Clear Columns G:I in ws1 based on the last row of Column F ===
+    lastRow1 = ws1.Cells(ws1.Rows.Count, "F").End(xlUp).Row
     ws1.Range("G2:I" & lastRow1).ClearContents
 
     ' === ขั้นที่ 1: ค้นจาก Column J ใน Group Package (Column A -> D,E,F) ===
@@ -43,84 +35,6 @@ Sub LookupGroupAndMasterService()
             End If
         End If
     Next i
-    ' ขั้นที่ 2: ค้นจาก Column K ใน MasterService (Column D -> G,H,I)
-    For i = 2 To lastRow2
-        lookupKey = ws1.Cells(i, "K").Value
 
-        If Not IsEmpty(lookupKey) Then
-            ' ตรวจสอบว่าในคอลัมน์ G, H, I มีข้อมูลหรือไม่
-            If IsEmpty(ws1.Cells(i, "G").Value) Then
-                Set matchRow = wsMaster.Range("D:D").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
-    
-                If Not matchRow Is Nothing Then
-                    ' เขียนทับ G,H,I ด้วยข้อมูลจาก MasterService
-                    ws1.Cells(i, "G").Value = wsMaster.Cells(matchRow.Row, "G").Value
-                    ws1.Cells(i, "H").Value = wsMaster.Cells(matchRow.Row, "H").Value
-                    ws1.Cells(i, "I").Value = wsMaster.Cells(matchRow.Row, "I").Value
-                End If
-            End If
-        End If    
-    Next i
-    ' === ขั้นที่ 3: ค้นจาก Column K ใน ProductinCat.Group.Type (Column A -> C,D,E) ===
-    For i = 2 To lastRow2
-        lookupKey = ws1.Cells(i, "K").Value
-
-        If Not IsEmpty(lookupKey) Then
-            Set matchRow = wsProduct.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
-
-            If Not matchRow Is Nothing Then
-                ' เขียนทับ G,H,I ด้วยข้อมูลจาก MasterService
-                ws1.Cells(i, "G").Value = wsProduct.Cells(matchRow.Row, "D").Value
-                ws1.Cells(i, "H").Value = wsProduct.Cells(matchRow.Row, "E").Value
-                ws1.Cells(i, "I").Value = wsProduct.Cells(matchRow.Row, "F").Value
-            End If
-        End If
-    Next i
-    ' === ขั้นที่ 4: เพิ่มคอลัมน์ G แล้วใส่ BU Name จาก BU,Category ===
-
-' แทรกคอลัมน์ G ใหม่ (ข้อมูลเดิมเลื่อนไป H, I, J)
-ws1.Columns("G").Insert Shift:=xlToRight
-
-' ค้นจาก Column H (เดิมคือ G) แล้วใส่ผลลัพธ์ใน G
-For i = 2 To lastRow2
-    lookupKey = ws1.Cells(i, "H").Value ' เดิมอยู่ G → ตอนนี้เลื่อนเป็น H
-
-    If Not IsEmpty(lookupKey) Then
-        Set matchRow = wsBU.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
-
-        If Not matchRow Is Nothing Then
-            ws1.Cells(i, "G").Value = wsBU.Cells(matchRow.Row, "B").Value
-        End If
-    End If
-Next i
-    ' === ขั้นตอนที่ 5: เพิ่มคอลัมน์ F (เลื่อนเป็น G เดิมเป็น F) ===
-    ws1.Columns("F").Insert Shift:=xlToRight
-    ws1.Columns("F").NumberFormat = "hh:mm:ss AM/PM"
-
-    ' === ใช้ Text to Columns แยก Column H ด้วย space ===
-    With ws1.Range("E:E" & lastRow1)
-    .TextToColumns Destination:=ws1.Range("E2"), _
-        DataType:=xlDelimited, _
-        TextQualifier:=xlDoubleQuote, _
-        ConsecutiveDelimiter:=False, _
-        Tab:=False, _
-        Semicolon:=False, _
-        Comma:=False, _
-        Space:=True, _
-        Other:=False
-End With
-
-    ' === ขั้นตอนที่ 6: เพิ่มคอลัมน์ C,E,F (เลื่อนเป็น C,E,F เดิมเป็น F,G,H) ===
-ws1.Columns("C:E:F").Insert Shift:=xlToRight
-    ' === นับตัวอักษรตั้งแต่ตัวที่ 3 จำนวน 2 ของ Column B ใส่ใน Column C
-For i = 2 To lastRow1
-    If Len(ws1.Cells(i, "B").Value) >= 4 Then
-        ws1.Cells(i, "C").Value = Mid(ws1.Cells(i, "B").Value, 3, 2)   
-    Else
-        ws1.Cells(i, "C").Value = ""
-    End If
-Next i
-
-    MsgBox "Done", vbInformation
-
+    MsgBox "Step 1 completed: Data from Group Package populated.", vbInformation
 End Sub
