@@ -1,144 +1,140 @@
-Sub Tester()
-    Dim wb1 As Workbook
-    Dim wb2 As Workbook
+Sub ClearMatchAndMoveData()
+
     Dim ws1 As Worksheet
-    Dim wsGroup As Worksheet
-    Dim wsMaster As Worksheet
-    Dim wsProduct as Worksheet
-    Dim wsAmount as Worksheet
-    Dim lastRow1 As Long
-    Dim lookupKey As Variant
-    Dim matchRow As Range
+    Dim wsSort As Worksheet
+    Dim wbSort As Workbook
+    Dim wsNS As Worksheet, wsSU As Worksheet, wsBlank As Worksheet
+    Dim lastRowSheet1 As Long, lastRowSort As Long
+    Dim lookupValue As Variant
+    Dim sortDict As Object
+    Dim filePath As String
     Dim i As Long
+    Dim destRowNS As Long, destRowSU As Long, destRowBlank As Long
+    Dim cellValue As String
 
-    ' === Open Workbook 1 ===
-    Set wb1 = Workbooks.Open("")
-    Set ws1 = wb1.Sheets(1) ' First sheet in Workbook 1
+    ' ปรับ path ให้ตรงกับที่อยู่ของไฟล์ Sort.xlsx
+    filePath = "C:\Path\To\Your\File\Sort.xlsx"  ' <-- แก้ตรงนี้
 
-    ' === Open Workbook 2 ===
-    Set wb2 = Workbooks.Open("")
-    
-    ' Check if Group Package sheet exists
+    ' เปิดไฟล์ Sort ถ้ายังไม่เปิด
     On Error Resume Next
-    Set wsGroup = wb2.Sheets("GroupPackage")
-    Set wsMaster = wb2.Sheets("MasterService")
-    Set wsProduct = wb2.Sheets("ProductGroup")
-    Set wsAmount = wb2.Sheets("Amount")
+    Set wbSort = Workbooks("Sort.xlsx")
     On Error GoTo 0
-    
-    If wsGroup Is Nothing Then
-        MsgBox "Sheet 'GroupPackage' not found in Workbook 2", vbCritical
-        Exit Sub
+
+    If wbSort Is Nothing Then
+        On Error Resume Next
+        Set wbSort = Workbooks.Open(filePath)
+        On Error GoTo 0
+
+        If wbSort Is Nothing Then
+            MsgBox "ไม่สามารถเปิดไฟล์ Sort.xlsx ได้", vbExclamation
+            Exit Sub
+        End If
     End If
 
-    If wsMaster Is Nothing Then
-        MsgBox "Sheet 'MasterService' not found in Workbook 2", vbCritical
-        Exit Sub
+    ' ตั้งต้น worksheet
+    Set ws1 = ThisWorkbook.Sheets("Sheet1")
+    Set wsSort = wbSort.Sheets("SMS")
+
+    ' เคลียร์ Column D
+    lastRowSheet1 = ws1.Cells(ws1.Rows.Count, "E").End(xlUp).Row
+    If lastRowSheet1 >= 3 Then
+        ws1.Range("D3:D" & lastRowSheet1).ClearContents
     End If
 
-    ' === Clear Columns G:I in ws1 based on the last row of Column F ===
-    lastRow1 = ws1.Cells(ws1.Rows.Count, "F").End(xlUp).Row
-    ws1.Range("G2:I" & lastRow1).ClearContents
+    ' สร้าง Dictionary
+    Set sortDict = CreateObject("Scripting.Dictionary")
+    lastRowSort = wsSort.Cells(wsSort.Rows.Count, "A").End(xlUp).Row
 
-    ' === Step 1: Lookup in Group Package (Column A -> D,E,F) ===
-    For i = 2 To lastRow1
-        lookupKey = ws1.Cells(i, "J").Value
-
-        ' Check if lookupKey is not empty
-        If Not IsEmpty(lookupKey) Then
-            Set matchRow = wsGroup.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
-
-            If Not matchRow Is Nothing Then
-                ws1.Cells(i, "G").Value = wsGroup.Cells(matchRow.Row, "D").Value
-                ws1.Cells(i, "H").Value = wsGroup.Cells(matchRow.Row, "E").Value
-                ws1.Cells(i, "I").Value = wsGroup.Cells(matchRow.Row, "F").Value
-            Else
-                ' If no match found, clear cells in G, H, I
-                ws1.Cells(i, "G").ClearContents
-                ws1.Cells(i, "H").ClearContents
-                ws1.Cells(i, "I").ClearContents
-            End If
+    For i = 1 To lastRowSort
+        If Not IsEmpty(wsSort.Cells(i, "A").Value) Then
+            sortDict(wsSort.Cells(i, "A").Value) = wsSort.Cells(i, "C").Value
         End If
     Next i
 
-    ' === Step 1 Completed ===
-    MsgBox "Step 1 completed: Data from Group Package populated.", vbInformation
-
-    For i = 2 To lastRow1
-        ' Check if Columns G, H, I are empty before searching in Column K
-        If IsEmpty(ws1.Cells(i, "G")) And IsEmpty(ws1.Cells(i, "H")) And IsEmpty(ws1.Cells(i, "I")) Then
-            lookupKey = ws1.Cells(i, "K").Value
-
-            ' Check if lookupKey is not empty
-            If Not IsEmpty(lookupKey) Then
-                Set matchRow = wsMaster.Range("D:D").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
-
-                If Not matchRow Is Nothing Then
-                    ws1.Cells(i, "G").Value = wsMaster.Cells(matchRow.Row, "G").Value
-                    ws1.Cells(i, "H").Value = wsMaster.Cells(matchRow.Row, "H").Value
-                    ws1.Cells(i, "I").Value = wsMaster.Cells(matchRow.Row, "I").Value
-                Else
-                    ' If no match found, clear cells in G, H, I
-                    ws1.Cells(i, "G").ClearContents
-                    ws1.Cells(i, "H").ClearContents
-                    ws1.Cells(i, "I").ClearContents
-                End If
-            End If
+    ' คัดลอกข้อมูล Column C → D ถ้า match
+    For i = 3 To lastRowSheet1
+        lookupValue = ws1.Cells(i, "E").Value
+        If sortDict.exists(lookupValue) Then
+            ws1.Cells(i, "D").Value = sortDict(lookupValue)
         End If
     Next i
 
-    MsgBox "Step 2 completed: Data from Master Service populated.", vbInformation
+    ' สร้าง/เตรียม Sheet สำหรับ NS, SU, blank
+    On Error Resume Next
+    Set wsNS = ThisWorkbook.Sheets("NS")
+    Set wsSU = ThisWorkbook.Sheets("SU")
+    Set wsBlank = ThisWorkbook.Sheets("blank")
+    On Error GoTo 0
 
-    For i = 2 To lastRow1
-        ' Check if Columns G, H, I are empty before searching in Column K
-        If IsEmpty(ws1.Cells(i, "G")) And IsEmpty(ws1.Cells(i, "H")) And IsEmpty(ws1.Cells(i, "I")) Then
-            lookupKey = ws1.Cells(i, "K").Value
+    If wsNS Is Nothing Then Set wsNS = ThisWorkbook.Sheets.Add(After:=ws1): wsNS.Name = "NS"
+    If wsSU Is Nothing Then Set wsSU = ThisWorkbook.Sheets.Add(After:=ws1): wsSU.Name = "SU"
+    If wsBlank Is Nothing Then Set wsBlank = ThisWorkbook.Sheets.Add(After:=ws1): wsBlank.Name = "blank"
 
-            ' Check if lookupKey is not empty
-            If Not IsEmpty(lookupKey) Then
-                Set matchRow = wsProduct.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
+    ' เคลียร์ข้อมูลเก่าในแต่ละ Sheet ย่อย (ถ้ามี)
+    wsNS.Cells.Clear
+    wsSU.Cells.Clear
+    wsBlank.Cells.Clear
 
-                If Not matchRow Is Nothing Then
-                    ws1.Cells(i, "G").Value = wsProduct.Cells(matchRow.Row, "C").Value
-                    ws1.Cells(i, "H").Value = wsProduct.Cells(matchRow.Row, "D").Value
-                    ws1.Cells(i, "I").Value = wsProduct.Cells(matchRow.Row, "E").Value
-                Else
-                    ' If no match found, clear cells in G, H, I
-                    ws1.Cells(i, "G").ClearContents
-                    ws1.Cells(i, "H").ClearContents
-                    ws1.Cells(i, "I").ClearContents
-                End If
-            End If
-        End If
-    Next i
+    ' คัดลอกหัวตาราง D:J row2
+    wsNS.Range("A1").Value = "Type"
+    wsNS.Range("B1").Resize(1, 6).Value = ws1.Range("E2:J2").Value
 
-    MsgBox "Step 3 completed: Data from Product populated.", vbInformation
+    wsSU.Range("A1").Value = "Type"
+    wsSU.Range("B1").Resize(1, 6).Value = ws1.Range("E2:J2").Value
 
-    For i = 2 To lastRow1
-        ' Check if Columns G, H, I are empty before searching in Column K
-        If IsEmpty(ws1.Cells(i, "G")) And IsEmpty(ws1.Cells(i, "H")) And IsEmpty(ws1.Cells(i, "I")) Then
-            lookupKey = ws1.Cells(i, "K").Value
+    wsBlank.Range("A1").Value = "Type"
+    wsBlank.Range("B1").Resize(1, 6).Value = ws1.Range("E2:J2").Value
 
-            ' Check if lookupKey is not empty
-            If Not IsEmpty(lookupKey) Then
-                Set matchRow = wsAmount.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
+    ' เริ่มใส่ข้อมูลที่ row 2
+    destRowNS = 2
+    destRowSU = 2
+    destRowBlank = 2
 
-                If Not matchRow Is Nothing Then
-                    ws1.Cells(i, "G").Value = wsProduct.Cells(matchRow.Row, "D").Value
-                    ws1.Cells(i, "H").Value = wsProduct.Cells(matchRow.Row, "E").Value
-                    ws1.Cells(i, "I").Value = wsProduct.Cells(matchRow.Row, "F").Value
-                Else
-                    ' If no match found, clear cells in G, H, I
-                    ws1.Cells(i, "G").ClearContents
-                    ws1.Cells(i, "H").ClearContents
-                    ws1.Cells(i, "I").ClearContents
-                End If
-            End If
-        End If
-    Next i
+    ' Loop เช็คค่า D:D แล้วย้าย D:J
+    For i = 3 To lastRowSheet1
+    cellValue = Trim(ws1.Cells(i, "D").Value)
 
-    ' === Step 4 Completed ===
-    MsgBox "Step 4 completed", vbInformation
+    Dim destSheet As Worksheet
+    Dim destRow As Long
+
+    Select Case LCase(cellValue)
+        Case "non surgical"
+            Set destSheet = wsNS
+            destRow = destRowNS
+        Case "surgical"
+            Set destSheet = wsSU
+            destRow = destRowSU
+        Case ""
+            Set destSheet = wsBlank
+            destRow = destRowBlank
+        Case Else
+            Set destSheet = Nothing
+    End Select
+
+    If Not destSheet Is Nothing Then
+        ' ตั้งรูปแบบปลายทางให้เป็น Text ล่วงหน้า
+        With destSheet.Range("A" & destRow & ":G" & destRow)
+            .NumberFormat = "@"
+        End With
+
+        ' คัดลอกค่า D ถึง J ทีละช่อง แปลงเป็น text แล้ววาง
+        destSheet.Cells(destRow, 1).Value = "'" & ws1.Cells(i, "D").Text  ' Column D
+        destSheet.Cells(destRow, 2).Value = "'" & ws1.Cells(i, "E").Text  ' Column E
+        destSheet.Cells(destRow, 3).Value = "'" & ws1.Cells(i, "F").Text  ' Column F
+        destSheet.Cells(destRow, 4).Value = "'" & ws1.Cells(i, "G").Text  ' Column G
+        destSheet.Cells(destRow, 5).Value = "'" & ws1.Cells(i, "H").Text  ' Column H
+        destSheet.Cells(destRow, 6).Value = "'" & ws1.Cells(i, "I").Text  ' Column I
+        destSheet.Cells(destRow, 7).Value = "'" & ws1.Cells(i, "J").Text  ' Column J
+
+        ' เพิ่มแถวถัดไป
+        Select Case LCase(cellValue)
+            Case "non surgical": destRowNS = destRowNS + 1
+            Case "surgical": destRowSU = destRowSU + 1
+            Case "": destRowBlank = destRowBlank + 1
+        End Select
+    End If
+Next i
+
+    MsgBox "ล้าง คัดลอก และแยกข้อมูลเสร็จสมบูรณ์", vbInformation
+
 End Sub
-
-
