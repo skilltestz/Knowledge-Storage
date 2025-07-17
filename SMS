@@ -1,0 +1,65 @@
+Sub ClearAndMatchData()
+
+    Dim ws1 As Worksheet
+    Dim wsSort As Worksheet
+    Dim wbSort As Workbook
+    Dim lastRowSheet1 As Long
+    Dim lastRowSort As Long
+    Dim lookupValue As Variant
+    Dim sortDict As Object
+    Dim filePath As String
+    Dim i As Long
+
+    ' <<<<<< ปรับ path ให้ตรงกับไฟล์จริงของคุณ >>>>>>
+    filePath = "C:\Path\To\Your\File\Sort.xlsx"  ' <-- แก้ตรงนี้
+
+    ' เปิดไฟล์ Sort ถ้ายังไม่เปิด
+    On Error Resume Next
+    Set wbSort = Workbooks("Sort.xlsx")
+    On Error GoTo 0
+
+    If wbSort Is Nothing Then
+        On Error Resume Next
+        Set wbSort = Workbooks.Open(filePath)
+        On Error GoTo 0
+
+        If wbSort Is Nothing Then
+            MsgBox "ไม่สามารถเปิดไฟล์ Sort.xlsx ได้", vbExclamation
+            Exit Sub
+        End If
+    End If
+
+    ' กำหนด worksheet
+    Set ws1 = ThisWorkbook.Sheets("Sheet1")
+    Set wsSort = wbSort.Sheets("SMS")
+
+    ' หา row ล่างสุดของข้อมูลใน Column E ของ Sheet1
+    lastRowSheet1 = ws1.Cells(ws1.Rows.Count, "E").End(xlUp).Row
+
+    ' 1) ล้างข้อมูล Column D ก่อน
+    If lastRowSheet1 >= 3 Then
+        ws1.Range("D3:D" & lastRowSheet1).ClearContents
+    End If
+
+    ' 2) สร้าง Dictionary สำหรับ Lookup
+    Set sortDict = CreateObject("Scripting.Dictionary")
+    lastRowSort = wsSort.Cells(wsSort.Rows.Count, "A").End(xlUp).Row
+
+    For i = 1 To lastRowSort
+        If Not IsEmpty(wsSort.Cells(i, "A").Value) Then
+            sortDict(wsSort.Cells(i, "A").Value) = wsSort.Cells(i, "C").Value
+        End If
+    Next i
+
+    ' 3) ค้นหาข้อมูลจาก E3:E... แล้วใส่ค่าลงใน Column D
+    For i = 3 To lastRowSheet1
+        lookupValue = ws1.Cells(i, "E").Value
+
+        If sortDict.exists(lookupValue) Then
+            ws1.Cells(i, "D").Value = sortDict(lookupValue)
+        End If
+    Next i
+
+    MsgBox "ล้างและอัปเดตข้อมูลเรียบร้อยแล้ว", vbInformation
+
+End Sub
