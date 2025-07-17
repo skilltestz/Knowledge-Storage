@@ -112,7 +112,7 @@ Sub ClearMatchAndMoveData()
     End Select
 
     If Not destSheet Is Nothing Then
-        ' ตั้งรูปแบบปลายทางให้เป็น Text ล่วงหน้า
+        'Change Type in Column to Text
         With destSheet.Range("A" & destRow & ":G" & destRow)
             .NumberFormat = "@"
         End With
@@ -135,6 +135,6 @@ Sub ClearMatchAndMoveData()
     End If
 Next i
 
-    MsgBox "ล้าง คัดลอก และแยกข้อมูลเสร็จสมบูรณ์", vbInformation
+    MsgBox "Clean & Copy & Sperate Date Completed", vbInformation
 
 End Sub
