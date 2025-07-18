@@ -75,12 +75,18 @@ Sub ClearMatchAndMoveData()
     wsSU.Cells.Clear
     wsBlank.Cells.Clear
 
-    ' คัดลอกหัวตาราง I:J row2
-    wsNS.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
+    ' คัดลอกหัวตาราง I:J row1
+    ' wsNS.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
+    ' wsSU.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
+    ' wsBlank.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
 
-    wsSU.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
+    ' คัดลอกหัวตาราง เฉพาะ Column row 1
+    wsNS.Range("A1").Resize(1, 4).Value = Array(ws1.Range("D1").Value, ws1.Range("E1").Value, ws1.Range("I1").Value, ws1.Range("J1").Value)
+    
+    wsSU.Range("A1").Resize(1, 4).Value = Array(ws1.Range("D1").Value, ws1.Range("E1").Value, ws1.Range("I1").Value, ws1.Range("J1").Value)
+    
+    wsBlank.Range("A1").Resize(1, 4).Value = Array(ws1.Range("D1").Value, ws1.Range("E1").Value, ws1.Range("I1").Value, ws1.Range("J1").Value)
 
-    wsBlank.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
 
     ' เริ่มใส่ข้อมูลที่ row 2
     destRowNS = 2
@@ -117,11 +123,8 @@ Sub ClearMatchAndMoveData()
         ' คัดลอกค่า D ถึง J ทีละช่อง แปลงเป็น text แล้ววาง
         destSheet.Cells(destRow, 1).Value = "'" & ws1.Cells(i, "D").Text  ' Column D
         destSheet.Cells(destRow, 2).Value = "'" & ws1.Cells(i, "E").Text  ' Column E
-        destSheet.Cells(destRow, 3).Value = "'" & ws1.Cells(i, "F").Text  ' Column F
-        destSheet.Cells(destRow, 4).Value = "'" & ws1.Cells(i, "G").Text  ' Column G
-        destSheet.Cells(destRow, 5).Value = "'" & ws1.Cells(i, "H").Text  ' Column H
-        destSheet.Cells(destRow, 6).Value = "'" & ws1.Cells(i, "I").Text  ' Column I
-        destSheet.Cells(destRow, 7).Value = "'" & ws1.Cells(i, "J").Text  ' Column J
+        destSheet.Cells(destRow, 3).Value = "'" & ws1.Cells(i, "I").Text  ' Column I
+        destSheet.Cells(destRow, 4).Value = "'" & ws1.Cells(i, "J").Text  ' Column J
 
         ' เพิ่มแถวถัดไป
         Select Case LCase(cellValue)
