@@ -1,0 +1,20 @@
+1. Clean File โดยอิงยอด Daily Payment
+Daily Payment Detail mapping Contract กับ Daily Payment ว่ามีหรือขาดยอดใด (กรณียอดวิ่งมาผิด)
+
+2. แบ่ง Category /Group / Type
+
+Recheck ว่า Branch Sale มีบิลใดบ้างที่ Half Sale
+3. Branch Sale มาดูว่า Receipt ใดมีมากกว่า 1 / วันเดียวกัน / คนละสาขา
+Copy ไว้อีก Sheet / ลบบิลซ้ำ
+=MATCH(A1, Duplicate!A:A, 0)
+
+4. Clean Half sale ยอด 0 บาท 
+* นำ Receipt นั้นมาชนกับ Daily Payment Detail ว่ามียอดใน Daily Payment Detail แต่บิลนี้ไม่มียอดใน Branch Sale เป็นต้น
+ใน Daily Payment Detail 
+
+5. เอา Payment Deposit , Payment Cash, Payment Amount /2 
+xlookup บิลกับ สาขาที่อยู่บนสุดก่อน
+xlookup บิลกับ สาขาที่อยู่ด้านล่าง
+
+2 ยอดจะ = 1 บิลเดิม
+
