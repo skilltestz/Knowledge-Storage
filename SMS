@@ -76,16 +76,26 @@ Sub ClearMatchAndMoveData()
     wsBlank.Cells.Clear
 
     ' คัดลอกหัวตาราง I:J row1
-    ' wsNS.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
+    ' wsNS.Range("A1").Resize(1, 7).Value = ws1.Range("D2:J1").Value
     ' wsSU.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
     ' wsBlank.Range("A1").Resize(1, 7).Value = ws1.Range("D1:J1").Value
 
     ' คัดลอกหัวตาราง เฉพาะ Column row 1
-    wsNS.Range("A1").Resize(1, 4).Value = Array(ws1.Range("D1").Value, ws1.Range("E1").Value, ws1.Range("I1").Value, ws1.Range("J1").Value)
-    
-    wsSU.Range("A1").Resize(1, 4).Value = Array(ws1.Range("D1").Value, ws1.Range("E1").Value, ws1.Range("I1").Value, ws1.Range("J1").Value)
-    
-    wsBlank.Range("A1").Resize(1, 4).Value = Array(ws1.Range("D1").Value, ws1.Range("E1").Value, ws1.Range("I1").Value, ws1.Range("J1").Value)
+' คัดลอกหัวตาราง เฉพาะ Column row 1 (แก้ไข)
+wsNS.Range("A1").Value = ws1.Range("D2").Value
+wsNS.Range("B1").Value = ws1.Range("E2").Value
+wsNS.Range("C1").Value = ws1.Range("I2").Value
+wsNS.Range("D1").Value = ws1.Range("J2").Value
+
+wsSU.Range("A1").Value = ws1.Range("D2").Value
+wsSU.Range("B1").Value = ws1.Range("E2").Value
+wsSU.Range("C1").Value = ws1.Range("I2").Value
+wsSU.Range("D1").Value = ws1.Range("J2").Value
+
+wsBlank.Range("A1").Value = ws1.Range("D2").Value
+wsBlank.Range("B1").Value = ws1.Range("E2").Value
+wsBlank.Range("C1").Value = ws1.Range("I2").Value
+wsBlank.Range("D1").Value = ws1.Range("J2").Value
 
 
     ' เริ่มใส่ข้อมูลที่ row 2
