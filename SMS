@@ -126,7 +126,7 @@ wsBlank.Range("D1").Value = ws1.Range("J2").Value
 
     If Not destSheet Is Nothing Then
         ' ตั้งรูปแบบปลายทางให้เป็น Text ล่วงหน้า
-        With destSheet.Range("A" & destRow & ":G" & destRow)
+        With destSheet.Range("A" & destRow & ":D" & destRow)
             .NumberFormat = "@"
         End With
 
