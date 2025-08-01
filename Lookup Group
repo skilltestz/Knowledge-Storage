@@ -22,8 +22,8 @@ Sub Tester()
     On Error Resume Next
     Set wsGroup = wb2.Sheets("GroupPackage")
     Set wsMaster = wb2.Sheets("MasterService")
-    Set wsProduct = wb2.Sheets("ProductGroup")
-    Set wsAmount = wb2.Sheets("Amount")
+    Set wsProduct = wb2.Sheets("MasterProductGroup")
+    Set wsAmount = wb2.Sheets("MasterAmount")
     On Error GoTo 0
     
     If wsGroup Is Nothing Then
