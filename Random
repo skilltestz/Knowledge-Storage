@@ -1,0 +1,3 @@
+=INDEX(SORTBY(FILTER(Daily!D1:G100000, Daily!B1:B100000="BP"), RANDARRAY(COUNTA(FILTER(Daily!D1:D100000, Daily!B1:B100000="BP")))), SEQUENCE(10), {1,2,3,4})
+
+คือการFilter ข้อมูล D1:G100000 เมื่อ B1:B1000000 คือ "BP" แล้วทำการ แรนด้อม D1:D1000000 เมื่อ B1:B1000000 คือ BP) มาทั้งหมด 10 รายการ {1,2,3,4} คือ Column D,E,F,G
