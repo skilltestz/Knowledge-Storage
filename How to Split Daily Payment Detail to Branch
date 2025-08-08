@@ -6,12 +6,12 @@ Daily Payment Detail mapping Contract กับ Daily Payment ว่ามีห
 Recheck ว่า Branch Sale มีบิลใดบ้างที่ Half Sale
 3. Branch Sale มาดูว่า Receipt ใดมีมากกว่า 1 / วันเดียวกัน / คนละสาขา
 
-Copy RE + Date มาNew Sheet
+Copy RE + Date มาNew Sheet แล้วทำการ Remove Duplicate
 =COUNTIFS(Sheet1!C:C, A2)
 นับว่า RE นี้ ใน Branch Sale มีซ้ำกี่รายการ เพื่อดูว่า Half กี่สาขา
 
 เมื่อได้แล้วเอา RE ที่ซ้ำมากกว่า 1 ออกมาก่อน แล้วใช้สูตร
-=MATCH(A1, Branch Sale!A:A, 0)
+=MATCH(C2, Sheet2!A:A, 0)
 เพื่อเช็คว่า บิลไหนคือลำดับที่เท่าไหร่ใน RE ที่มี Half Sale
 
 เอา Daily Payment Detail ไปชนด้วยว่าบิลไหนลำดับเท่าไหร่ เพื่อให้รู้ว่า Half
