@@ -1,0 +1,9 @@
+=LET(
+  d_start, INT($B$2),
+  d_endNext, INT($C$2)+1,
+  VSTACK(
+    FILTER('SLC Clinic&Hospital'!B2:J, ('SLC Clinic&Hospital'!B2:B>=d_start)*('SLC Clinic&Hospital'!B2:B<d_endNext)),
+    FILTER('SLC Hospital'!B2:J,      ('SLC Hospital'!B2:B>=d_start)*('SLC Hospital'!B2:B<d_endNext)),
+    FILTER('S''RENE'!B2:J,           ('S''RENE'!B2:B>=d_start)*('S''RENE'!B2:B<d_endNext))
+  )
+)
