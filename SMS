@@ -13,7 +13,7 @@ Sub ClearMatchAndMoveData()
     Dim cellValue As String
 
     ' ปรับ path ให้ตรงกับที่อยู่ของไฟล์ Sort.xlsx
-    filePath = "C:\Users\Downloads\Sort.xlsx"  ' <-- แก้ตรงนี้
+    filePath = "C:\Users\Downloads\Work\Sort.xlsx"  ' <-- แก้ตรงนี้
 
     ' เปิดไฟล์ Sort ถ้ายังไม่เปิด
     On Error Resume Next
