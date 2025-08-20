@@ -124,9 +124,9 @@ Sub Tester()
                 Set matchRow = wsAmount.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
 
                 If Not matchRow Is Nothing Then
-                    ws1.Cells(i, "G").Value = wsAmount.Cells(matchRow.Row, "D").Value
-                    ws1.Cells(i, "H").Value = wsAmount.Cells(matchRow.Row, "E").Value
-                    ws1.Cells(i, "I").Value = wsAmount.Cells(matchRow.Row, "F").Value
+                    ws1.Cells(i, "G").Value = wsAmount.Cells(matchRow.Row, "F").Value
+                    ws1.Cells(i, "H").Value = wsAmount.Cells(matchRow.Row, "G").Value
+                    ws1.Cells(i, "I").Value = wsAmount.Cells(matchRow.Row, "H").Value
                 Else
                     ' If no match found, clear cells in G, H, I
                     ws1.Cells(i, "G").ClearContents
