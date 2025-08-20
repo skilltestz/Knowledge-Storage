@@ -1,0 +1,18 @@
+V Stack คือการรวบข้อมูล Column A , Column B
+เช่น
+Column A | Column B
+1           5
+2           6
+3           7
+4           8
+
+=Vstack(A4:A7,B4:B7)
+ผลลัพธ์จะเป็น
+1
+2
+3
+4
+5
+6
+7
+8
