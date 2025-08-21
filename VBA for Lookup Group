@@ -121,7 +121,7 @@ Sub Tester()
 
             ' Check if lookupKey is not empty
             If Not IsEmpty(lookupKey) Then
-                Set matchRow = wsAmount.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
+                Set matchRow = wsAmount.Range("B:B").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
 
                 If Not matchRow Is Nothing Then
                     ws1.Cells(i, "G").Value = wsAmount.Cells(matchRow.Row, "F").Value
