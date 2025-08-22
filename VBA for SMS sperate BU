@@ -146,6 +146,6 @@ wsBlank.Range("D1").Value = ws1.Range("J2").Value
 Next i
 
 
-    MsgBox "ล้าง คัดลอก และแยกข้อมูลเสร็จสมบูรณ์", vbInformation
+    MsgBox "Completed", vbInformation
 
 End Sub
