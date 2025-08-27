@@ -1,0 +1,43 @@
+import pyautogui
+import time
+import os
+
+# เปิด Google Chrome (ต้องติดตั้ง Chrome ไว้ในเครื่องแล้ว)
+os.startfile("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe")  # สำหรับ Windows 64-bit
+# หรืออาจใช้ path สำหรับระบบ 32-bit
+# os.startfile("C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe")
+
+# รอให้ Chrome เปิด
+time.sleep(2)
+
+# พิมพ์ URL ใน Chrome
+pyautogui.write('https://clinic.revones.com/smartclinic/')
+pyautogui.press('enter')
+
+
+คลิก ตำแหน่งของเมาส์: x=1013, y=583 #เพื่อ Login
+รอ 3 วินาที
+คลิก ตำแหน่งของเมาส์: x=687, y=249 #เพื่อเลือกAccount
+รอ 1.5 วินาที
+คลิก ตำแหน่งของเมาส์: x=1169, y=294 #เข้าใช้งาน
+รอ 1.5 วินาที
+คลิก ตำแหน่งของเมาส์: x=74, y=631 # HN Report
+รอ 0.5 วินาที
+คลิก ตำแหน่งของเมาส์: x=67, y=673 #HN Service Report
+รอ 1.5 วินาที
+
+คลิก ตำแหน่งของเมาส์: x=599, y=324 #วันเริ่มต้น
+กด Ctrl + A แล้วกด Delete
+Input วันที่ต้องการเริ่ม "2025-03-05"
+ใส่ลงไปในจุดที่คลิก #วันเริ่มต้น
+รอ 1 วินาที
+
+คลิก ตำแหน่งของเมาส์: x=1148, y=329 #วันจบ
+กด Ctrl+A แล้วกด Delete
+Input วันที่ต้องการจบ "2025-03-10"
+ใส่ลงไปในจุดที่คลิก #วันจบ
+รอ 1 วินาที
+
+คลิก ตำแหน่งของเมาส์: x=1617, y=329 #Search
+รอ 20 วินาที
+คลิก ตำแหน่งของเมาส์: x=298, y=385 # Export Excel
