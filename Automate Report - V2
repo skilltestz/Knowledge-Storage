@@ -1,3 +1,5 @@
+# Chrom Browser 90%
+
 import pyautogui
 import pygetwindow as gw
 import pyperclip
