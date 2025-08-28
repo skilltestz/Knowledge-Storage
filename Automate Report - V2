@@ -71,7 +71,7 @@ def select_report(report):
         time.sleep(1)
     elif report.lower() == "dp":
         pyautogui.click(81, 542)  # คลิกตำแหน่ง Backoffice Report
-        time.sleep(0.5)
+        time.sleep(1)
         pyautogui.click(75, 888)  # คลิกตำแหน่ง Daily Payment Report
         time.sleep(1)
     elif report.lower() == "dpd":
@@ -105,7 +105,7 @@ def search_and_export(report):
     pyautogui.click(1617, 329)  # คลิกตำแหน่ง Search
     time.sleep(20)
 
-    if report == "SMS":
+    if report.lower() == "sms":
         pyautogui.click(298, 385)  # คลิกตำแหน่ง Export Excel
 
 # เริ่มต้นการทำงาน
