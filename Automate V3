@@ -16,15 +16,7 @@ def get_date_input(prompt, default_date):
     return user_input
 
 # ฟังก์ชันตรวจสอบว่า Chrome เปิดอยู่หรือไม่
-def is_chrome_open():
-    try:
-        result = subprocess.run(['tasklist'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        return 'chrome.exe' in result.stdout.lower()
-    except Exception as e:
-        print(f"Error checking Chrome process: {e}")
-        return False
 
-# ฟังก์ชันเปิด Google Chrome หรือเปิดแท็บใหม่
 def open_chrome():
     if not is_chrome_open():
         print("Google Chrome ยังไม่ได้เปิด, กำลังเปิด...")
@@ -42,19 +34,25 @@ def open_chrome():
             chrome_window.activate()
             time.sleep(1)
 
-            # ตรวจสอบแท็บที่มี URL เริ่มต้นด้วย "https://clinic.revones.com/smartclinic"
+            # ตรวจสอบแท็บที่มีคำว่า "clinic.revones.com/smartclinic"
+            found_tab = False
             for tab in gw.getWindowsWithTitle('Google Chrome'):
-                if tab.title.startswith('https://clinic.revones.com/smartclinic'):
+                if 'clinic.revones.com/smartclinic' in tab.title:
                     tab.activate()  # สลับไปที่แท็บนั้น
-                    print("พบแท็บที่ตรงกับ URL, กำลังสลับไปที่แท็บนั้น...")
-                    return  # สลับไปที่แท็บแล้ว
-            # ถ้าไม่มีแท็บที่ตรงกับ URL
-            pyautogui.hotkey('ctrl', 't')  # เปิดแท็บใหม่
-            time.sleep(1)
+                    found_tab = True
+                    print("พบแท็บที่ตรงกับ URL หรือมีคำว่า 'clinic.revones.com/smartclinic', กำลังสลับไปที่แท็บนั้น...")
+                    break
+            
+            # ถ้าไม่พบแท็บที่ตรงกับ URL หรือคำที่ต้องการ
+            if not found_tab:
+                print("ไม่พบแท็บที่ตรงกับคำที่ต้องการ, กำลังเปิดแท็บใหม่...")
+                pyautogui.hotkey('ctrl', 't')  # เปิดแท็บใหม่
+                time.sleep(1)
         else:
             print("ไม่พบหน้าต่าง Google Chrome, กำลังเปิดใหม่...")
             os.startfile("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe")
             time.sleep(2)
+
 # ฟังก์ชันล็อกอินเข้าสู่ระบบ
 def login_to_account(account):
     if account.lower() == "slc":
