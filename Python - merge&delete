@@ -1,0 +1,57 @@
+import os
+import pandas as pd
+
+def merge_excel(folder_path):
+    all_data = pd.DataFrame()
+    for file in os.listdir(folder_path):
+        if file.endswith((".xlsx", ".xls")):
+            file_path = os.path.join(folder_path, file)
+            try:
+                df = pd.read_excel(file_path, engine="openpyxl")
+                df["source_file"] = file
+                all_data = pd.concat([all_data, df], ignore_index=True)
+            except Exception as e:
+                print(f"❌ อ่านไฟล์ {file} ไม่ได้: {e}")
+
+    output_file = os.path.join(folder_path, "merged_output.xlsx")
+    all_data.to_excel(output_file, index=False)
+    print("✅ รวมไฟล์เสร็จแล้ว:", output_file)
+
+
+def delete_first_row(folder_path):
+    for file_name in os.listdir(folder_path):
+        if file_name.endswith('.xlsx'):
+            file_path = os.path.join(folder_path, file_name)
+            try:
+                df = pd.read_excel(file_path, header=None)
+
+                # ลบ Row 1
+                df = df.drop(0, axis=0)
+
+                # ใช้ Row 2 เป็น header
+                df.columns = df.iloc[0]
+                df = df.drop(1, axis=0)
+
+                # เซฟทับไฟล์เดิม
+                df.to_excel(file_path, index=False)
+                print(f"✅ Processed and saved: {file_name}")
+            except Exception as e:
+                print(f"❌ อ่านไฟล์ {file_name} ไม่ได้: {e}")
+
+
+if __name__ == "__main__":
+    # เลือกโหมด
+    print("กรุณาเลือกโหมดการทำงาน:")
+    print("1 = Merge Excel files")
+    print("2 = Delete first row in each Excel file")
+    choice = input("พิมพ์หมายเลขโหมด: ")
+
+    folder_path = input("กรุณาใส่ path ของโฟลเดอร์ (เช่น C:\\Users\\Download): ")
+    folder_path = r"{}".format(folder_path)
+
+    if choice == "1":
+        merge_excel(folder_path)
+    elif choice == "2":
+        delete_first_row(folder_path)
+    else:
+        print("❌ เลือกโหมดไม่ถูกต้อง")
