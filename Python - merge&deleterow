@@ -38,12 +38,39 @@ def delete_first_row(folder_path):
             except Exception as e:
                 print(f"❌ อ่านไฟล์ {file_name} ไม่ได้: {e}")
 
+def delete_first_and_last_row_colL(folder_path):
+    for file_name in os.listdir(folder_path):
+        if file_name.endswith('.xlsx'):
+            file_path = os.path.join(folder_path, file_name)
+            try:
+                # อ่านไฟล์โดยไม่ใช้ header
+                df = pd.read_excel(file_path, header=None)
+
+                # ✅ ลบแถวแรก
+                df = df.drop(0, axis=0).reset_index(drop=True)
+
+                # ✅ ใช้แถวใหม่เป็น header
+                df.columns = df.iloc[0]
+                df = df.drop(df.index[0]).reset_index(drop=True)
+
+                # ✅ ลบแถวสุดท้ายของคอลัมน์ L ถ้ามีข้อมูล
+                col_L = df.columns[11] if len(df.columns) > 11 else None
+                if col_L and not df.empty:
+                    df = df.drop(df.index[-1])  # ลบแถวสุดท้ายทั้งหมด
+
+                # ✅ เซฟทับไฟล์เดิม
+                df.to_excel(file_path, index=False)
+                print(f"✅ Processed (delete first + last row col L): {file_name}")
+            except Exception as e:
+                print(f"❌ อ่านไฟล์ {file_name} ไม่ได้: {e}")
+
 
 if __name__ == "__main__":
     # เลือกโหมด
     print("กรุณาเลือกโหมดการทำงาน:")
     print("1 = Merge Excel files")
     print("2 = Delete first row in each Excel file")
+    print("3 = Delete first row and delete last row of column L")
     choice = input("พิมพ์หมายเลขโหมด: ")
 
     folder_path = input("กรุณาใส่ path ของโฟลเดอร์ (เช่น C:\\Users\\Download): ")
@@ -53,5 +80,7 @@ if __name__ == "__main__":
         merge_excel(folder_path)
     elif choice == "2":
         delete_first_row(folder_path)
+    elif choice == "3":
+        delete_first_and_last_row_colL(folder_path)
     else:
         print("❌ เลือกโหมดไม่ถูกต้อง")
