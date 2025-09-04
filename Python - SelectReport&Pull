@@ -115,6 +115,23 @@ def first_enter_dates(first_half_start, first_half_end, report):
         time.sleep(0.4)
         pyautogui.write(first_half_end)
         time.sleep(0.4)
+    elif r == "all":
+        # ช่องเริ่มต้น
+        pyautogui.click(599, 324)
+        time.sleep(0.75)
+        pyautogui.hotkey('ctrl', 'a')
+        pyautogui.press('delete')
+        time.sleep(0.4)
+        pyautogui.write(first_half_start)
+        time.sleep(0.4)
+        # ช่องสิ้นสุด
+        pyautogui.click(1148, 329)
+        time.sleep(0.75)
+        pyautogui.hotkey('ctrl', 'a')
+        pyautogui.press('delete')
+        time.sleep(0.4)
+        pyautogui.write(first_half_end)
+        time.sleep(0.4)
     else:
         raise ValueError("Report ไม่รองรับ")
 
@@ -155,6 +172,24 @@ def second_enter_dates(second_half_start, second_half_end, report):
         time.sleep(0.4)
         pyautogui.write(second_half_end)
         time.sleep(0.4)
+    elif r == "all":
+        # ช่องเริ่มต้น
+        pyautogui.click(599, 324)
+        time.sleep(0.75)
+        pyautogui.hotkey('ctrl', 'a')
+        pyautogui.press('delete')
+        time.sleep(0.4)
+        pyautogui.write(second_half_start)
+        time.sleep(0.4)
+        # ช่องสิ้นสุด
+        pyautogui.click(1148, 329)
+        time.sleep(0.75)
+        pyautogui.hotkey('ctrl', 'a')
+        pyautogui.press('delete')
+        time.sleep(0.4)
+        pyautogui.write(second_half_end)
+        time.sleep(0.4)
+
     else:
         raise ValueError("Report ไม่รองรับ")
 
@@ -223,3 +258,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
