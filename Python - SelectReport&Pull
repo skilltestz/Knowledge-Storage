@@ -253,9 +253,10 @@ def main():
         start_month=1,
         end_month=7,
         account="slc",   # หรือ "claire"
-        report="dpd"     # "sms" | "dp" | "dpd"
+        report="dpd"     # "sms" | "dp" | "dpd" | "all"
     )
 
 if __name__ == "__main__":
     main()
+
 
