@@ -1,0 +1,6 @@
+import pyautogui
+
+# ตรวจสอบพิกัดปัจจุบันของเมาส์
+x, y = pyautogui.position()
+
+print(f"ตำแหน่งของเมาส์: x={x}, y={y}")
