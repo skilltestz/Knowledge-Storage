@@ -1,0 +1,9 @@
+#Random Filter Column A:J ของ Sheet1
+#โดยที่เงื่อนไขคือ Column A row 2 ของ Sheet2 ต้องตรงกันกับ Column G ของ Sheet1
+#จำนวน 10 รายการ
+
+=LET(
+  f, FILTER(Sheet1!A:J, Sheet1!G:G=Sheet2!$A2),
+  s, SORTBY(f, RANDARRAY(ROWS(f))),
+  TAKE(s, MIN(10, ROWS(s)))
+)
