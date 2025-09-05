@@ -1,0 +1,10 @@
+Sub Insert10RowsAfterEachRow()
+    Dim i As Long
+    ' loop ถอยหลังจากแถวล่างขึ้นบน ป้องกันการเลื่อน index
+    For i = 11 To 2 Step -1
+        Rows(i + 1 & ":" & i + 10).Insert Shift:=xlDown
+    Next i
+End Sub
+
+
+#For i = 11 คือ row 2:11
