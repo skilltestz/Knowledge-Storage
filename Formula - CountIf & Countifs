@@ -37,7 +37,7 @@ Unique Counitfs
 )
 
 
-error = 0
+ถ้าให้ error = 0
 
 =IFERROR(ROWS(
   UNIQUE(
@@ -49,3 +49,20 @@ error = 0
     )
   )
 ),0)
+
+
+เราสามารถ Reverse กลับไปหา Contract ได้ดังนี้
+ตอนนี้คุณมี 6 unique ในคอลัมน์ D (เมื่อ F= B2) แล้ว อยาก “ย้อนกลับ” ดูว่าเป็น สัญญา (contract) อะไรบ้าง ทำได้ 3 แบบ ขึ้นอยู่กับว่าต้องการเห็นอะไร
+Sheet1 คือที่เราอยากรู้ คลังข้อมูลที่เรามี
+Sheet1!D:D ที่ Sheet1!F:F = B2 (ที่เรามี)
+
+
+=IFERROR(TEXTJOIN(", ", TRUE,
+  UNIQUE(
+    FILTER(
+      '[Daily Payment Report 2025-09-01 to 2025-09-11.xlsx]Sheet1'!$D:$D,
+      ('[Daily Payment Report 2025-09-01 to 2025-09-11.xlsx]Sheet1'!$F:$F=B2) * ('[Daily Payment Report 2025-09-01 to 2025-09-11.xlsx]Sheet1'!$D:$D<>""),
+      SEQUENCE(0)
+    )
+  )
+),"ไม่พบ")
