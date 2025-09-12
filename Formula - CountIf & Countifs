@@ -20,3 +20,32 @@ COUNTIFS → ใช้กำหนดหลายเงื่อนไข
 B:B, B2 → เงื่อนไขที่ 1: Column B ตรงกับ B2
 
 F:F, F2 → เงื่อนไขที่ 2: Column F ตรงกับ F2
+
+
+
+Unique Counitfs
+นับ Unique Column Sheet2!D:D ที่ Sheet2!F:F ตรงกันกับ B2
+
+=ROWS(
+  UNIQUE(
+    FILTER(
+      Sheet2!D:D,
+      (Sheet2!F:F=B2) * (Sheet2!D:D<>""),
+      SEQUENCE(0)
+    )
+  )
+)
+
+
+error = 0
+
+=IFERROR(ROWS(
+  UNIQUE(
+    FILTER(
+      '[Daily Payment Report 2025-09-01 to 2025-09-11.xlsx]Sheet1'!$D$2:$D$20000,
+      ( '[Daily Payment Report 2025-09-01 to 2025-09-11.xlsx]Sheet1'!$F$2:$F$20000=B2 ) *
+      ( '[Daily Payment Report 2025-09-01 to 2025-09-11.xlsx]Sheet1'!$D$2:$D$20000<>"" ),
+      SEQUENCE(0)
+    )
+  )
+),0)
