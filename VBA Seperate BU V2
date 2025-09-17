@@ -70,12 +70,12 @@ Sub ClearMatchAndMoveData()
     If wsSU Is Nothing Then Set wsSU = ThisWorkbook.Sheets.Add(After:=ws1): wsSU.Name = "SU"
     If wsBlank Is Nothing Then Set wsBlank = ThisWorkbook.Sheets.Add(After:=ws1): wsBlank.Name = "blank"
 
-    ' เคลียร์ข้อมูลเก่าในแต่ละ Sheet ย่อย (ถ้ามี)
+    ' เคลียร์ข้อมูลเก่า
     wsNS.Cells.Clear
     wsSU.Cells.Clear
     wsBlank.Cells.Clear
 
-    ' คัดลอกหัวตาราง เฉพาะ Column row 1
+    ' หัวตาราง A:D ในแต่ละชีต
     wsNS.Range("A1").Value = ws1.Range("D2").Value
     wsNS.Range("B1").Value = ws1.Range("E2").Value
     wsNS.Range("C1").Value = ws1.Range("I2").Value
@@ -96,7 +96,7 @@ Sub ClearMatchAndMoveData()
     destRowSU = 2
     destRowBlank = 2
 
-    ' Loop เช็คค่า D:D แล้วย้าย D:J
+    ' Loop เช็คค่า D:D แล้วย้าย D,J และ I,J
     For i = 3 To lastRowSheet1
         cellValue = Trim(ws1.Cells(i, "D").Value)
 
@@ -123,40 +123,84 @@ Sub ClearMatchAndMoveData()
                 .NumberFormat = "@"
             End With
 
-            ' คัดลอกค่า D ถึง J ทีละช่อง แปลงเป็น text แล้ววาง
-            destSheet.Cells(destRow, 1).Value = "'" & ws1.Cells(i, "D").Text  ' Column D
-            destSheet.Cells(destRow, 2).Value = "'" & ws1.Cells(i, "E").Text  ' Column E
-            destSheet.Cells(destRow, 3).Value = "'" & ws1.Cells(i, "I").Text  ' Column I
-            destSheet.Cells(destRow, 4).Value = "'" & ws1.Cells(i, "J").Text  ' Column J
+            ' คัดลอกค่า D,E,I,J (เป็น Text)
+            destSheet.Cells(destRow, 1).Value = "'" & ws1.Cells(i, "D").Text  ' A <- D
+            destSheet.Cells(destRow, 2).Value = "'" & ws1.Cells(i, "E").Text  ' B <- E
+            destSheet.Cells(destRow, 3).Value = "'" & ws1.Cells(i, "I").Text  ' C <- I
+            destSheet.Cells(destRow, 4).Value = "'" & ws1.Cells(i, "J").Text  ' D <- J
 
-            ' เพิ่มสูตร =LEN($D2) ใน Column E
-            destSheet.Cells(destRow, 5).Formula = "=LEN($D" & destRow & ")"
+            ' เพิ่มสูตรคอลัมน์ E,F (Length / CorrectNumber) อิงคอลัมน์ D (เดิม)
+            destSheet.Cells(destRow, 5).Formula = "=LEN($D" & destRow & ")"                     ' E
+            destSheet.Cells(destRow, 6).Formula = "=SUBSTITUTE($D" & destRow & ",""-"","""")"  ' F
 
-            ' เพิ่มสูตร =SUBSTITUTE($D2, "-", "") ใน Column F
-            destSheet.Cells(destRow, 6).Formula = "=SUBSTITUTE($D" & destRow & ", ""-"", """")"
-
-            ' เพิ่มแถวถัดไป
+            ' ขยับปลายทาง
             Select Case LCase(cellValue)
                 Case "non surgical": destRowNS = destRowNS + 1
-                Case "surgical": destRowSU = destRowSU + 1
-                Case "": destRowBlank = destRowBlank + 1
+                Case "surgical":     destRowSU = destRowSU + 1
+                Case "":             destRowBlank = destRowBlank + 1
             End Select
         End If
     Next i
 
-    ' ลากสูตรลงจนถึงแถวสุดท้ายที่มีข้อมูลใน Column A ของ Sheet NS และ SU
-    Dim lastRowDestSheet As Long
+    ' เติมสูตรลงทั้งช่วงใน NS และ SU
+    Dim lastRowDest As Long
+    lastRowDest = wsNS.Cells(wsNS.Rows.Count, "A").End(xlUp).Row
+    If lastRowDest >= 2 Then
+        wsNS.Range("E2:E" & lastRowDest).Formula = "=LEN($D2)"
+        wsNS.Range("F2:F" & lastRowDest).Formula = "=SUBSTITUTE($D2,""-"","""")"
+    End If
 
-    ' สำหรับ NS
-    lastRowDestSheet = wsNS.Cells(wsNS.Rows.Count, "A").End(xlUp).Row
-    wsNS.Range("E2:E" & lastRowDestSheet).Formula = "=LEN($D2)"
-    wsNS.Range("F2:F" & lastRowDestSheet).Formula = "=SUBSTITUTE($D2, ""-"", """")"
+    lastRowDest = wsSU.Cells(wsSU.Rows.Count, "A").End(xlUp).Row
+    If lastRowDest >= 2 Then
+        wsSU.Range("E2:E" & lastRowDest).Formula = "=LEN($D2)"
+        wsSU.Range("F2:F" & lastRowDest).Formula = "=SUBSTITUTE($D2,""-"","""")"
+    End If
 
-    ' สำหรับ SU
-    lastRowDestSheet = wsSU.Cells(wsSU.Rows.Count, "A").End(xlUp).Row
-    wsSU.Range("E2:E" & lastRowDestSheet).Formula = "=LEN($D2)"
-    wsSU.Range("F2:F" & lastRowDestSheet).Formula = "=SUBSTITUTE($D2, ""-"", """")"
+    ' ===== ขั้นตอนต่อไปตามที่ขอ =====
+    ' 1) เพิ่มหัว "Length" ที่ E1 และ "CorrectNumber" ที่ F1
+    wsNS.Range("E1").Value = "Length"
+    wsNS.Range("F1").Value = "CorrectNumber"
+    wsSU.Range("E1").Value = "Length"
+    wsSU.Range("F1").Value = "CorrectNumber"
+
+    ' 2) ลบคอลัมน์ A,B ของ NS และ SU
+    wsNS.Range("A:B").Delete Shift:=xlToLeft
+    wsSU.Range("A:B").Delete Shift:=xlToLeft
+    ' หลังลบแล้ว โครงสร้างคอลัมน์จะเป็น:
+    '   A <- เดิม C (I), B <- เดิม D (J), C <- เดิม E (Length), D <- เดิม F (CorrectNumber)
+
+    ' 3) Remove Duplicates บนช่วง A:D (มีหัวตาราง)
+    If wsNS.UsedRange.Rows.Count > 1 Then
+        wsNS.Range("A1").CurrentRegion.RemoveDuplicates Columns:=Array(1, 2, 3, 4), Header:=xlYes
+    End If
+    If wsSU.UsedRange.Rows.Count > 1 Then
+        wsSU.Range("A1").CurrentRegion.RemoveDuplicates Columns:=Array(1, 2, 3, 4), Header:=xlYes
+    End If
+
+    ' 4) เปิด Filter ให้ช่วง A:D
+    wsNS.Range("A1:D1").AutoFilter
+    wsSU.Range("A1:D1").AutoFilter
+
+    ' 5) คัดลอกคอลัมน์ D → วางแบบ Text ที่คอลัมน์ B
+    '    (กำหนดฟอร์แมตเป็น Text ก่อน แล้ววางค่า)
+    lastRowDest = wsNS.Cells(wsNS.Rows.Count, "A").End(xlUp).Row
+    If lastRowDest >= 2 Then
+        With wsNS
+            .Range("B2:B" & lastRowDest).NumberFormat = "@"
+            .Range("B2:B" & lastRowDest).Value = .Range("D2:D" & lastRowDest).Value
+        End With
+    End If
+
+    lastRowDest = wsSU.Cells(wsSU.Rows.Count, "A").End(xlUp).Row
+    If lastRowDest >= 2 Then
+        With wsSU
+            .Range("B2:B" & lastRowDest).NumberFormat = "@"
+            .Range("B2:B" & lastRowDest).Value = .Range("D2:D" & lastRowDest).Value
+        End With
+    End If
+    ' ===== จบขั้นตอนต่อไป =====
 
     MsgBox "Completed", vbInformation
 
 End Sub
+    
