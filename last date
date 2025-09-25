@@ -1,0 +1,11 @@
+Customer ID	| Create HN	| First buy |	Las  buy |	Receipt
+
+=IFERROR(
+  MAX(
+    FILTER(
+      Sheet2!$A:$A,
+      (Sheet2!$C:$C=Sheet1!$A2) * (Sheet2!$A:$A < EOMONTH(Sheet1!$E2,-1)+1)
+    )
+  ),
+  "#N/A"
+)
