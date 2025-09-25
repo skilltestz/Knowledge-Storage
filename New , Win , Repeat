@@ -1,0 +1,18 @@
+ถ้าสร้าง HN ตั้งแต่ 2022 และ First Buy, Last Buy = #N/A = New Customer 
+แต่ถ้าไม่ = Win Back
+ถ้า ซื้อ -1 เดือน = Repeat Customer ถ้าเกินกว่านั้นคือ Win Back
+
+
+=IF(
+  AND(
+    IFERROR(YEAR(G2),0)>2021,
+    IFERROR(H2,"#N/A")="#N/A",
+    IFERROR(I2,"#N/A")="#N/A"
+  ),
+  "New Customer",
+  IF(
+    IFERROR( (YEAR(J2)*12+MONTH(J2)) - (YEAR(I2)*12+MONTH(I2)), 99 ) = 1,
+    "Repeat Customer",
+    "Win Back Customer"
+  )
+)
