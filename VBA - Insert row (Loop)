@@ -8,3 +8,9 @@ End Sub
 
 
 #For i = 11 คือ row 2:11
+
+=LET(
+  f, FILTER(Sheet1!A:J, Sheet1!G:G=HN!$A2),
+  s, SORTBY(f, RANDARRAY(ROWS(f))),
+  TAKE(s, MIN(10, ROWS(s)))
+)
