@@ -1,0 +1,9 @@
+Check HN Create Date ก่อน
+ไม่เจอ = 1/1/2000 ไว้
+
+แยก New Customer ออกมาก่อน
+Create HN เดือนและปีเดียวกัน กับ วันซื้อ Receipt = New Customer
+
+=IF(AND(MONTH(E161015)=MONTH(I161015),YEAR(E161015)=YEAR(I161015) และ Max (Column I -1 เดือน = #N/A),"New Customer","Max Column I -1 เดือน ของ HN นี้ Column C ห่างกัน 1 เดือน = Repeat Customer, นอกนั้นคือ Win Back")
+
+หา Last buy ของ Win Back
