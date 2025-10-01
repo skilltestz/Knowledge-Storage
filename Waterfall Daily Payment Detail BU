@@ -50,10 +50,10 @@ Track by BU
 *V3 - Final*
 
 =LET(
-  HN,$C82608,                          /* Customer ID */
-  cur,$H82608,                         /* Receipt Date */
-  created,$D82608,                     /* HN Create Date */
-  BU,TRIM($J82608),                    /* BU ปัจจุบัน */
+  HN,$C2,                          /* Customer ID */
+  cur,$F2,                         /* Receipt Date */
+  created,$D2,                     /* HN Create Date */
+  BU,TRIM($H2),                    /* BU ปัจจุบัน */
   startPrev,EOMONTH(cur,-2)+1,
   endPrev,EOMONTH(cur,-1)+1,
   prevSameBU,
