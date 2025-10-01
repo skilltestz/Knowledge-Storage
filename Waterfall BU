@@ -6,3 +6,21 @@ New Customer 100% คือหาได้จาก Create HN เดือนแ
 =IF(AND(MONTH(E161015)=MONTH(I161015),YEAR(E161015)=YEAR(I161015) และ Max (Column I -1 เดือน = #N/A),"New Customer","Max Column I -1 เดือน ของ HN นี้ Column C ห่างกัน 1 เดือน = Repeat Customer, นอกนั้นคือ Win Back")
 
 หา Last buy ของ Win Back
+
+C2= HN
+I2= Receitp Daet (Buy)
+E2= HN Create Date
+
+=LET(
+  HN,$C2,
+  cur,$I2,
+  first,$E2,
+  startPrev,EOMONTH(cur,-2)+1,
+  endPrev,EOMONTH(cur,-1),
+  havePrevMonth, COUNTIFS($C:$C,HN,$I:$I,">="&startPrev,$I:$I,"<="&endPrev)>0,
+  sameMY, AND(MONTH(first)=MONTH(cur), YEAR(first)=YEAR(cur)),
+  IF( AND(sameMY, NOT(havePrevMonth)),
+      "New Customer",
+      IF(havePrevMonth,"Repeat Customer","Win Back")
+  )
+)
