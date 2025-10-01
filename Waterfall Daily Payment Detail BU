@@ -24,3 +24,48 @@ E2= HN Create Date
       IF(havePrevMonth,"Repeat Customer","Win Back")
   )
 )
+
+
+Track by BU
+แต่ปัญหาคือ ถ้า HN ไม่เท่ากับ เดือนแรกของการซื้อจะทำให้ User ถูกตีเป็น Win Back ทันที
+=LET(
+  HN,$C5,
+  cur,$F5,
+  first,$D5,
+  BU,$H5,
+  startPrev,EOMONTH(cur,-2)+1,
+  endPrev,EOMONTH(cur,-1),
+  havePrevSameBU, COUNTIFS($C:$C,HN,$F:$F,">="&startPrev,$F:$F,"<="&endPrev,$H:$H,BU)>0,
+  sameMY, AND(MONTH(first)=MONTH(cur), YEAR(first)=YEAR(cur)),
+  IF(
+     AND(sameMY, NOT(havePrevSameBU)),
+     "New Customer",
+     IF(havePrevSameBU,"Repeat Customer","Win Back")
+  )
+)
+
+
+
+V2 - Final
+
+=LET(
+  HN,$A5,                          /* Customer ID */
+  cur,$F5,                         /* Receipt Date */
+  created,$C5,                     /* HN Create Date */
+  BU,TRIM($H5),                    /* BU ปัจจุบัน */
+  ymPrev,TEXT(EOMONTH(cur,-1),"yyyymm"),
+  prevSameBU,
+    SUMPRODUCT(
+      ($A$2:$A$999999=HN)*
+      (TEXT($F$2:$F$999999,"yyyymm")=ymPrev)*
+      (TRIM($H$2:$H$999999)=BU)
+    )>0,
+  IF(prevSameBU,"Repeat Customer",
+     IF(created<DATE(2024,1,1),"Win Back Customer","New Customer"))
+)
+
+
+
+
+
+
