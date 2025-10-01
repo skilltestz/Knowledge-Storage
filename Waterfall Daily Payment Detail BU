@@ -27,26 +27,7 @@ E2= HN Create Date
 
 
 Track by BU
-แต่ปัญหาคือ ถ้า HN ไม่เท่ากับ เดือนแรกของการซื้อจะทำให้ User ถูกตีเป็น Win Back ทันที
-=LET(
-  HN,$C5,
-  cur,$F5,
-  first,$D5,
-  BU,$H5,
-  startPrev,EOMONTH(cur,-2)+1,
-  endPrev,EOMONTH(cur,-1),
-  havePrevSameBU, COUNTIFS($C:$C,HN,$F:$F,">="&startPrev,$F:$F,"<="&endPrev,$H:$H,BU)>0,
-  sameMY, AND(MONTH(first)=MONTH(cur), YEAR(first)=YEAR(cur)),
-  IF(
-     AND(sameMY, NOT(havePrevSameBU)),
-     "New Customer",
-     IF(havePrevSameBU,"Repeat Customer","Win Back")
-  )
-)
-
-
-
-V2 - Final
+*V2*
 
 =LET(
   HN,$A5,                          /* Customer ID */
@@ -66,6 +47,32 @@ V2 - Final
 
 
 
+*V3 - Final*
 
+=LET(
+  HN,$C82608,                          /* Customer ID */
+  cur,$H82608,                         /* Receipt Date */
+  created,$D82608,                     /* HN Create Date */
+  BU,TRIM($J82608),                    /* BU ปัจจุบัน */
+  startPrev,EOMONTH(cur,-2)+1,
+  endPrev,EOMONTH(cur,-1)+1,
+  prevSameBU,
+    COUNTIFS(
+      $C$2:$C$300000,HN,
+      $H$2:$H$300000,">="&startPrev,
+      $H$2:$H$300000,"<"&endPrev,
+      $J$2:$J$300000,BU
+    )>0,
+  IF(prevSameBU,"Repeat Customer",
+     IF(created<DATE(2025,1,1),"Win Back Customer","New Customer"))
+)
 
+V3 Final อย่างย่อ แต่หลาย row แบบ Let V3 ไวกว่า
+=IF(
+  COUNTIFS($C$2:$C$300000,$C5,$J$2:$J$300000,TRIM($J5),
+           $H$2:$H$300000,">="&EOMONTH($H5,-2)+1,
+           $H$2:$H$300000,"<"&EOMONTH($H5,-1)+1),
+  "Repeat Customer",
+  IF($D5<DATE(2024,1,1),"Win Back Customer","New Customer")
+)
 
