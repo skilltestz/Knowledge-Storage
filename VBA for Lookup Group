@@ -16,7 +16,7 @@ Sub Tester()
     Set ws1 = wb1.Sheets(1) ' First sheet in Workbook 1
 
     ' === Open Workbook 2 ===
-    Set wb2 = Workbooks.Open("")
+    Set wb2 = Workbooks.Open("C:\Users\OneDrive - Aesthetic Answer Co., Ltd. (Head office)\Work\2025_SLC_MasterService_Final")
     
     ' Check if Group Package sheet exists
     On Error Resume Next
