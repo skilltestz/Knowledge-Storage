@@ -1,0 +1,36 @@
+=LET(
+  cid, C3,
+  keyd, E3,
+  cutoff, DATE(2025,10,9),
+
+  hasMoneBefore,
+    COUNTIFS($C:$C,cid, $E:$E,"<="&(INT(keyd)-1), $F:$F, "MONE*")>0,
+
+  hasDepositBefore,
+    COUNTIFS($C:$C,cid, $E:$E,"<="&(INT(keyd)-1), $G:$G, "AC-030-00011")>0,
+
+  hasOtherBefore,
+    COUNTIFS($C:$C,cid, $E:$E,"<="&(INT(keyd)-1), $G:$G, "<>AC-030-00011")>0,
+
+  IF(
+    D3 <= cutoff,
+      "ลูกค้าเก่า",
+      IF(
+        hasMoneBefore,
+          "ลูกค้าเก่า",
+          IF(
+            hasDepositBefore,
+              "ลูกค้าใหม่",
+              IF(hasOtherBefore, "ลูกค้าเก่า", "ลูกค้าใหม่")
+          )
+      )
+  )
+)
+
+A = Receipt ID
+B = Contract ID
+C = Customer ID
+D = HN Create Date
+E = Receipt Date
+F = Package ID
+G = Service ID
