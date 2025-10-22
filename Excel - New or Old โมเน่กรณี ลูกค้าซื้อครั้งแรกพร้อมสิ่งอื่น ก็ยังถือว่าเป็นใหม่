@@ -1,0 +1,27 @@
+=LET(
+  cid, C2,
+  keyd, E2,
+  cutoff, DATE(2025,10,9),
+
+  /* หา 'วันแรก' ของลูกค้าคนนี้ */
+  firstDate, MINIFS($E:$E, $C:$C, cid),
+
+  /* เช็คว่ามี Live 999 ใน 'วันแรก' ไหม (รหัสอยู่คอลัมน์ G) */
+  hasLiveOnFirst, COUNTIFS($C:$C, cid, $E:$E, firstDate, $G:$G, "AC-030-00011")>0,
+
+  /* นับ "บิลอื่น (≠ Live 999)" ก่อนวันคีย์ (รวมทั้งวันก่อนหน้าแบบ inclusive) 
+     และถ้า 'วันแรก' มี Live 999 → ไม่นับธุรกรรมในวันแรกทั้งหมด */
+  priorOther,
+    SUMPRODUCT(
+      ($C:$C=cid) *
+      ($E:$E <= INT(keyd)-1) *
+      ($G:$G <> "AC-030-00011") *
+      IF(hasLiveOnFirst, $E:$E <> firstDate, TRUE)
+    ),
+
+  IF(
+    D2 < cutoff,
+      "ลูกค้าเก่า",
+      IF(priorOther=0, "ลูกค้าใหม่", "ลูกค้าเก่า")
+  )
+)
