@@ -1,0 +1,32 @@
+=LET(
+  cid, C2,
+  keyd, E2,
+  cutoff, DATE(2025,10,9),
+  priorOther,
+    COUNTIFS(
+      C:C, cid,
+      E:E, "<=" & (keyd-1),
+      F:F, "<>AC-030-00011"
+    ),
+  IF(
+    D2 < cutoff,
+      "ลูกค้าเก่า",
+      IF(priorOther=0,"ลูกค้าใหม่","ลูกค้าเก่า")
+  )
+)
+ในสูตร
+C2 = Customer ID
+E2 = Receipt ID ของ Row นั้นๆ
+D2 = HN Create Date
+F:F = คือ Column ของ วงเงิน
+
+Receipt ID
+Contract ID
+Customer ID
+Date
+Create
+Customer ID
+Receipt Date
+Package ID
+Product Name
+Customer Status
