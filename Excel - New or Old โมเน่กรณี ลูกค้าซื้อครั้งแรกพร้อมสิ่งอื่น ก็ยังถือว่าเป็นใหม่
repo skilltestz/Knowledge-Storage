@@ -25,3 +25,21 @@
       IF(priorOther=0, "ลูกค้าใหม่", "ลูกค้าเก่า")
   )
 )
+
+
+ในสูตร
+C2 = Customer ID
+E2 = Receipt ID ของ Row นั้นๆ
+D2 = HN Create Date
+F:F = คือ Column ของ วงเงิน
+
+Receipt ID
+Contract ID
+Customer ID
+Date
+Create
+Customer ID
+Receipt Date
+Package ID
+Product Name
+Customer Status
