@@ -11,6 +11,12 @@ Sub Tester()
     Dim matchRow As Range
     Dim i As Long
 
+
+   ' === Workbook 1 คือไฟล์ที่เปิดอยู่ตอนนี้ ===
+    Set wb1 = ThisWorkbook   ' หรือ ActiveWorkbook ก็ได้
+    Set ws1 = wb1.Sheets(1)
+
+
     ' === Open Workbook 1 ===
     Set wb1 = Workbooks.Open("")
     Set ws1 = wb1.Sheets(1) ' First sheet in Workbook 1
