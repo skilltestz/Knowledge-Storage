@@ -27,6 +27,46 @@
   )
 )
 
+- V2 -
+
+=LET(
+  cid, C6662,
+  keyd, E6662,
+  cutoff, DATE(2025,10,9),
+  pkList, {"PKHQ025100003768","PKHQ025100003769","PKHQ025100003770","PKHQ025100003771","PKHQ025100003772","PKHQ025100003773","PKHQ025100003774","PKHQ025100003775","PKHQ025100003776","PKHQ025100003777","PKHQ025100003778","PKHQ025100003779"},
+
+  hasMoneBefore,
+    SUM(COUNTIFS($C:$C, cid,
+                 $E:$E, "<=" & (INT(keyd)-1),
+                 $G:$G, pkList)) > 0,
+
+  hasDepositBefore,
+    COUNTIFS($C:$C, cid,
+             $E:$E, "<=" & (INT(keyd)-1),
+             $H:$H, "AC-030-00011") > 0,
+
+  hasOtherBefore,
+    COUNTIFS($C:$C, cid,
+             $E:$E, "<=" & (INT(keyd)-1),
+             $H:$H, "<>AC-030-00011",
+             $H:$H, "<>") > 0,
+
+  IF(
+    D6662 <= cutoff,
+      "ลูกค้าเก่า",
+      IF(
+        hasMoneBefore,
+          "ลูกค้าเก่า",
+          IF(
+            hasDepositBefore,
+              "ลูกค้าใหม่",
+              IF(hasOtherBefore, "ลูกค้าเก่า", "ลูกค้าใหม่")
+          )
+      )
+  )
+)
+
+
 A = Receipt ID
 B = Contract ID
 C = Customer ID
