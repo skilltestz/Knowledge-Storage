@@ -1,0 +1,23 @@
+=IF(
+  XLOOKUP($K2, [2025_SLC_MasterService_Final.xlsx]GroupPackage!$A:$A, [2025_SLC_MasterService_Final.xlsx]GroupPackage!D:D, "", 0)<>"",
+  XLOOKUP($K2, [2025_SLC_MasterService_Final.xlsx]GroupPackage!$A:$A, [2025_SLC_MasterService_Final.xlsx]GroupPackage!D:D, "", 0),
+  IF(
+    XLOOKUP($L2, [2025_SLC_MasterService_Final.xlsx]MasterService!$D:$D, [2025_SLC_MasterService_Final.xlsx]MasterService!F:F, "", 0)<>"",
+    XLOOKUP($L2, [2025_SLC_MasterService_Final.xlsx]MasterService!$D:$D, [2025_SLC_MasterService_Final.xlsx]MasterService!F:F, "", 0),
+    IF(
+      XLOOKUP($L2, [2025_SLC_MasterService_Final.xlsx]MasterProductGroup!$A:$A, [2025_SLC_MasterService_Final.xlsx]MasterProductGroup!B:B, "", 0)<>"",
+      XLOOKUP($L2, [2025_SLC_MasterService_Final.xlsx]MasterProductGroup!$A:$A, [2025_SLC_MasterService_Final.xlsx]MasterProductGroup!B:B, "", 0),
+      IF(
+        XLOOKUP($L2, [2025_SLC_MasterService_Final.xlsx]MasterAmount!$B:$B, [2025_SLC_MasterService_Final.xlsx]MasterAmount!E:E, "", 0)<>"",
+        XLOOKUP($L2, [2025_SLC_MasterService_Final.xlsx]MasterAmount!$B:$B, [2025_SLC_MasterService_Final.xlsx]MasterAmount!E:E, "", 0),
+        ""
+      )
+    )
+  )
+)
+
+
+K2 = Package ID
+L2 = Service ID
+
+Start ที่ BU , Category, Group, Type ของแต่ละหมวด
