@@ -46,7 +46,7 @@ Sub Tester()
     lastRow1 = ws1.Cells(ws1.Rows.Count, "F").End(xlUp).Row
     ws1.Range("G2:I" & lastRow1).ClearContents
 
-    ' === Step 1: Lookup in Group Package (Column A -> D,E,F) ===
+    ' === Step 1: Lookup in Group Package (Column A -> E,F,G) ===
     For i = 2 To lastRow1
         lookupKey = ws1.Cells(i, "J").Value
 
@@ -55,9 +55,9 @@ Sub Tester()
             Set matchRow = wsGroup.Range("A:A").Find(What:=lookupKey, LookIn:=xlValues, LookAt:=xlWhole)
 
             If Not matchRow Is Nothing Then
-                ws1.Cells(i, "G").Value = wsGroup.Cells(matchRow.Row, "D").Value
-                ws1.Cells(i, "H").Value = wsGroup.Cells(matchRow.Row, "E").Value
-                ws1.Cells(i, "I").Value = wsGroup.Cells(matchRow.Row, "F").Value
+                ws1.Cells(i, "G").Value = wsGroup.Cells(matchRow.Row, "E").Value
+                ws1.Cells(i, "H").Value = wsGroup.Cells(matchRow.Row, "F").Value
+                ws1.Cells(i, "I").Value = wsGroup.Cells(matchRow.Row, "G").Value
             Else
                 ' If no match found, clear cells in G, H, I
                 ws1.Cells(i, "G").ClearContents
