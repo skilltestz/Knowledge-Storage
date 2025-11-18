@@ -10,7 +10,7 @@ import re
 # ========== ตั้งค่า ==========
 EXCEL_PATH = r"C:\Users\burger.ty\Downloads\automate\MasterService_Layer\Database.xlsx"
 SHEET_MAIN = "Open"              # ชีตหลัก
-SHEET_G    = "Open" # คอลัมน์ G ต้องมาจากชีตนี้
+SHEET_MAIN2 = "Open" # คอลัมน์ G ต้องมาจากชีตนี้
 
 START_ROW = 2            # เริ่มแถว 2 -> 3,4,5,… ตามจำนวนรอบ
 
@@ -19,7 +19,10 @@ START_ROW = 2            # เริ่มแถว 2 -> 3,4,5,… ตามจ�
 # (ใช้ค่า "ช้าสุดๆ" ของคุณเบอร์เกอร์)
 # ------------------------------------------------------------------
 # (A) ความเร็วในการพิมพ์ (อังกฤษ) - (ไทยจะใช้ Key Map)
-TYPE_INTERVAL = 0.05
+TYPE_INTERVAL = 0.2
+
+# (A.2) 💚 [FIX] ความเร็วในการพิมพ์ (ไทย) - ต้องช้ากว่า
+THAI_TYPE_INTERVAL = 0.5 # (ช้าแต่ชัวร์)
 
 # (B) เวลารอ (วินาที) หลังจาก "คลิกเปิด" Dropdown
 WAIT_DROPDOWN_FOCUS = 1 # (รอให้ช่องพิมพ์พร้อม)
@@ -38,9 +41,9 @@ POS = {
     "add": (201, 268),            # 1. กดเพิ่ม
     "service_code": (683, 190),     # 2. รหัสบริการ
     "barcode": (1026, 190),         # 4. บาร์โค้ด
-    "service_type": (639, 242),     # 6. ประเภทบริการ
-    "service_group": (1073, 238),   # 9. กลุ่มบริการ
-    "service_kind": (677, 303),     # 10. ชนิดบริการ
+    "service_type": (639, 242),     # 6. ประเภทบริการ (Category)
+    "service_group": (1073, 238),   # 9. กลุ่มบริการ (Group)
+    "service_kind": (677, 303),     # 10. ชนิดบริการ (type)
     "order_type": (1116, 299),      # 13. Order Type
     "service_name": (726, 480),     # 16. ชื่อบริการ
     "receipt_name": (1055, 485),    # 18. ชื่อใบเสร็จ
@@ -49,8 +52,10 @@ POS = {
     "price_type": (1182, 540),      # 25. ประเภทราคา
     "extra_off": (889, 598),        # 28. ปรับ Extra เป็น OFF
     "service_qty": (626, 660),      # 29. Service Qty
-    "save_btn": (1282, 966),        # 27. Save (พิกัดใหม่)
-    "ok_btn": (947, 634),           # 28(ท้าย). OK/Confirm (พิกัดใหม่)
+    "save_btn": (1282, 966),        # 27. บันทึก (พิกัดใหม่)
+    "ok_btn": (947, 634),           # 28. OK/Confirm (พิกัดใหม่)
+    "search_field": (1758, 340),    # 29. Search Field
+    "fix_btn": (249, 404),          # 30. ปุ่มแก้ไข
 }
 
 # ========== ฟังก์ชันช่วย ==========
@@ -72,7 +77,7 @@ def paste_text(text):
     pyautogui.hotkey("ctrl", "v")
 
 # ------------------------------------------------------------------
-# 💚 [FIX] "ท่าไม้ตาย" (Kedmanee Keyboard Mapping)
+# 💚 [FIX] "ท่าไม้ตาย" (ปัตตะโชติ Keyboard Mapping)
 # ------------------------------------------------------------------
 
 def type_text(text):
@@ -92,8 +97,8 @@ def switch_language():
 # (นำกลับมา) ตัวแปร Global เพื่อจำสถานะคีย์บอร์ด (EN หรือ TH)
 CURRENT_KEYBOARD_LANG = 'en' 
 
-# 💚 [FIX] "แผนที่คีย์บอร์ด" (Kedmanee: ไทย -> อังกฤษ)
-# (ที่แก้บั๊ก 'ไม้เอก' 'สระอิ' แล้ว)
+# 💚 [FIX] "แผนที่คีย์บอร์ด" (ปัตตะโชติ: ไทย -> อังกฤษ)
+
 THAI_KEY_MAP = {
     # แถวตัวเลข (ไม่ Shift) - (ผมปรับ 'ถ' = '5' ตามที่คุณเบอร์เกอร์บอก)
     'ๅ': '1', '/': '2', '-': '3', 'ภ': '4', 'ถ': '5', 'ุ': '6', 'ึ': '7', 'ค': '8', 'ต': '9', 'จ': '0', 'ข': '-', 'ช': '=',
@@ -135,13 +140,28 @@ def type_thai_via_mapping(thai_text):
     """
     print(f"    • Mapping (TH): {thai_text}")
     for char in thai_text:
-        if char in THAI_KEY_MAP:
-            key_to_press = THAI_KEY_MAP[char]
-            pyautogui.press(key_to_press)
-            # 💚 [FIX] ใช้ค่า TYPE_INTERVAL (0.5s) เพื่อหน่วงระหว่าง "การกด"
-            time.sleep(TYPE_INTERVAL)
-        else:
+        if char not in THAI_KEY_MAP:
             print(f"    • Warning: No key map for '{char}'")
+            continue
+            
+        key_to_press = THAI_KEY_MAP[char]
+        
+        # 💚 [FIX] แก้ Bug 2: เพิ่ม Logic การกด Shift ที่ถูกต้อง
+        if 'shift+' in key_to_press:
+            key = key_to_press.split('+')[1]
+            
+            # 💚 [FIX] "กดค้าง-กดค้าง-ปล่อย-ปล่อย"
+            pyautogui.keyDown('shift')
+            pyautogui.keyDown(key)
+            time.sleep(0.05) # หน่วงให้ OS รับรู้
+            pyautogui.keyUp(key)
+            pyautogui.keyUp('shift')
+            
+        else:
+            pyautogui.press(key_to_press)
+
+        # 💚 [FIX] แก้ Bug 3: ใช้ความเร็ว "ช้า" (THAI_TYPE_INTERVAL)
+        time.sleep(THAI_TYPE_INTERVAL)
 
 
 def type_or_paste(text, field_name=""):
@@ -223,12 +243,12 @@ except Exception as e:
 if SHEET_MAIN not in wb.sheetnames:
     print(f"ERROR: Sheet '{SHEET_MAIN}' not found (Sheets: {wb.sheetnames})")
     sys.exit(1)
-if SHEET_G not in wb.sheetnames:
-    print(f"ERROR: Sheet '{SHEET_G}' not found (Needed for Column G)")
+if SHEET_MAIN2 not in wb.sheetnames:
+    print(f"ERROR: Sheet '{SHEET_MAIN2}' not found (Needed for Column G)")
     sys.exit(1)
 
 sheet_main = wb[SHEET_MAIN]
-sheet_g    = wb[SHEET_G]
+sheet_main2 = wb[SHEET_MAIN2]
 
 # ========== รับจำนวนรหัส ==========
 try:
@@ -246,7 +266,7 @@ except Exception:
 print("\n" + "="*50)
 print("!! WARNING: This script will switch languages ('`')")
 print("!! PLEASE SET YOUR KEYBOARD TO (EN) BEFORE STARTING.")
-print(f"!! Using (Focus: {WAIT_DROPDOWN_FOCUS}s, Switch: {WAIT_LANG_SWITCH}s, Type: {TYPE_INTERVAL}s)")
+print(f"!! Using (Focus: {WAIT_DROPDOWN_FOCUS}s, Switch: {WAIT_LANG_SWITCH}s, Type: {TYPE_INTERVAL}s), ThaiType: {THAI_TYPE_INTERVAL}s)")
 print("!! (This will be slow, but safe)")
 print("="*50 + "\n")
 print("!! Starting in 5 seconds...")
@@ -264,7 +284,7 @@ for i in range(num_to_add):
     D = safe_str(sheet_main[f"D{row}"].value)  # ชนิดบริการ (พิมพ์/แมป)
     E = safe_str(sheet_main[f"E{row}"].value)  # Order Type (พิมพ์/แมป)
     F = safe_str(sheet_main[f"F{row}"].value)  # ชื่อบริการ (Paste)
-    G = safe_str(sheet_g   [f"G{row}"].value)  # ชื่อใบเสร็จ (Paste) -> มาจากชีต G
+    G = safe_str(sheet_main[f"G{row}"].value)  # ชื่อใบเสร็จ (Paste) -> มาจากชีต G
     H = safe_str(sheet_main[f"H{row}"].value)  # หน่วยบริการ (พิมพ์/แมป)
     I = safe_str(sheet_main[f"I{row}"].value)  # ราคา (Paste)
     J = safe_str(sheet_main[f"J{row}"].value)  # ประเภทราคา (พิมพ์/แมป)
@@ -286,12 +306,14 @@ for i in range(num_to_add):
         # 2. รหัสบริการ
         click_at("service_code", wait=0.1)
         # 3. วาง A (ช่องนี้รับ Paste ได้)
-        paste_text(A); time.sleep(0.25)
+        paste_text(A)
+        time.sleep(0.25)
 
         # 4. บาร์โค้ด
         click_at("barcode", wait=0.1)
         # 5. วาง A (ช่องนี้รับ Paste ได้)
-        paste_text(A); time.sleep(0.25)
+        paste_text(A)
+        time.sleep(0.25)
 
         # 6. ประเภทบริการ
         click_at("service_type", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
@@ -339,7 +361,7 @@ for i in range(num_to_add):
         paste_text(I); time.sleep(0.25)
 
         # 16. ประเภทราคา
-        click_at("price_type", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
+        click_at("price_type", wait=0.1) # 💚 [FIX] ใช้ค่ารอ
         type_or_paste(J, "ประเภทราคา (J)")
         time.sleep(0.2)
         click_at("price_type", wait=0.1) # คลิกปิด
@@ -348,11 +370,17 @@ for i in range(num_to_add):
         click_at("extra_off", wait=0.2)
 
         # 18. Service Qty
-        click_at("service_qty", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
+        click_at("service_qty", wait=0.1) # 💚 [FIX] ใช้ค่ารอ
         type_or_paste(K, "Service QT (K)")
         time.sleep(0.2)
-        click_at("service_qty", wait=0.1) # คลิกปิด
 
+        # 19. คลิก Add บันทึก
+        click_at("save_btn", wait=0.1)
+        time.sleep(1.5)
+
+        # 20. คลิก OK/Confirm
+        click_at("ok_btn", wait=0.1)
+        time.sleep(1.5)
 
         print(f"Success: Item completed for row {row}")
 
