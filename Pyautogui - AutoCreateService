@@ -7,137 +7,94 @@ import sys
 import os
 import re
 
-# ========== ตั้งค่า ==========
+# ========== ตั้งค่า (Configuration) ==========
 EXCEL_PATH = r"C:\Users\burger.ty\Downloads\automate\MasterService_Layer\Database.xlsx"
 SHEET_MAIN = "Open"              # ชีตหลัก
-SHEET_MAIN2 = "Open" # คอลัมน์ G ต้องมาจากชีตนี้
+SHEET_MAIN2 = "Open"             # คอลัมน์ G มาจากชีตนี้
 
-START_ROW = 2            # เริ่มแถว 2 -> 3,4,5,… ตามจำนวนรอบ
+START_ROW = 2            # เริ่มแถว
 
 # ------------------------------------------------------------------
-# 💚 [FIX] ศูนย์รวมการตั้งค่า "จังหวะ" (Timing)
-# (ใช้ค่า "ช้าสุดๆ" ของคุณเบอร์เกอร์)
+# 🚀 [TIMING] โหมด Turbo (ตามที่คุณเบอร์เกอร์ขอ)
 # ------------------------------------------------------------------
-# (A) ความเร็วในการพิมพ์ (อังกฤษ) - (ไทยจะใช้ Key Map)
-TYPE_INTERVAL = 0.2
-
-# (A.2) 💚 [FIX] ความเร็วในการพิมพ์ (ไทย) - ต้องช้ากว่า
-THAI_TYPE_INTERVAL = 0.5 # (ช้าแต่ชัวร์)
-
-# (B) เวลารอ (วินาที) หลังจาก "คลิกเปิด" Dropdown
-WAIT_DROPDOWN_FOCUS = 1 # (รอให้ช่องพิมพ์พร้อม)
-
-# (C) เวลารอ (วินาที) หลังจาก "สลับภาษา"
-WAIT_LANG_SWITCH = 1.5 # (รอให้ Windows สลับเสร็จ)
+TYPE_INTERVAL = 0.02        # อังกฤษ (เร็ว)
+THAI_TYPE_INTERVAL = 0.02   # ไทย (เร็วสุดๆ)
+WAIT_DROPDOWN_FOCUS = 1.0   # รอหลังคลิกเปิด (รอให้กาง)
+WAIT_LANG_SWITCH = 0.1      # รอสลับภาษา (0.1 เร็วแต่ปลอดภัยกว่า 0.01 นิดนึง)
 # ------------------------------------------------------------------
 
+pyautogui.FAILSAFE = True
+pyautogui.PAUSE = 0.02 # ลด Pause กลางให้สอดคล้องกับความเร็ว
 
-# ความปลอดภัย/เว้นวรรค
-pyautogui.FAILSAFE = True  # ลากเมาส์ไปมุมซ้ายบน = หยุดฉุกเฉิน
-pyautogui.PAUSE = 0.4
-
-# ตำแหน่งเมาส์ (x, y) อิงตามที่ให้มา
 POS = {
-    "add": (201, 268),            # 1. กดเพิ่ม
-    "service_code": (683, 190),     # 2. รหัสบริการ
-    "barcode": (1026, 190),         # 4. บาร์โค้ด
-    "service_type": (639, 242),     # 6. ประเภทบริการ (Category)
-    "service_group": (1073, 238),   # 9. กลุ่มบริการ (Group)
-    "service_kind": (677, 303),     # 10. ชนิดบริการ (type)
-    "order_type": (1116, 299),      # 13. Order Type
-    "service_name": (726, 480),     # 16. ชื่อบริการ
-    "receipt_name": (1055, 485),    # 18. ชื่อใบเสร็จ
-    "unit": (671, 540),           # 20. หน่วยบริการ
-    "price": (904, 543),            # 23. ราคา
-    "price_type": (1182, 540),      # 25. ประเภทราคา
-    "extra_off": (889, 598),        # 28. ปรับ Extra เป็น OFF
-    "service_qty": (626, 660),      # 29. Service Qty
-    "save_btn": (1282, 966),        # 27. บันทึก (พิกัดใหม่)
-    "ok_btn": (947, 634),           # 28. OK/Confirm (พิกัดใหม่)
-    "search_field": (1758, 340),    # 29. Search Field
-    "fix_btn": (249, 404),          # 30. ปุ่มแก้ไข
+    "add": (201, 268),
+    "service_code": (683, 190),
+    "barcode": (1026, 190),
+    "service_type": (639, 242),
+    "service_group": (1073, 238),
+    "service_kind": (677, 303),
+    "order_type": (1116, 299),
+    "service_name": (726, 480),
+    "receipt_name": (1055, 485),
+    "unit": (671, 540),
+    "price": (904, 543),
+    "price_type": (1182, 540),
+    "extra_off": (889, 598),
+    "service_qty": (626, 660),
+    "save_btn": (1282, 966),
+    "ok_btn": (947, 634),
+    "search_field": (1758, 340),
+    "fix_btn": (249, 404),
 }
 
-# ========== ฟังก์ชันช่วย ==========
+# Helpers
 thai_pat = re.compile(r"[\u0E00-\u0E7F]")
-non_thai_pat = re.compile(r"[^\u0E00-\u0E7F]")
-
-def has_thai(s: str) -> bool:
-    return bool(thai_pat.search(s or ""))
 
 def safe_str(val):
-    if val is None:
-        return ""
-    return str(val).strip()
+    return str(val).strip() if val is not None else ""
 
 def paste_text(text):
-    """ฟังก์ชันสำหรับ Paste (สำหรับช่องที่รับ Paste ได้ เช่น A, F, G, I)"""
     pyperclip.copy(text)
-    time.sleep(0.2) # (ใช้ค่า 0.2 วิ ของคุณเบอร์เกอร์)
+    time.sleep(0.1)
     pyautogui.hotkey("ctrl", "v")
 
-# ------------------------------------------------------------------
-# 💚 [FIX] "ท่าไม้ตาย" (ปัตตะโชติ Keyboard Mapping)
-# ------------------------------------------------------------------
-
 def type_text(text):
-    """ฟังก์ชันสำหรับพิมพ์ (อังกฤษ) ทีละตัว"""
-    if not text:
-        return
-    # 💚 [FIX] ใช้ค่า TYPE_INTERVAL (0.5s)
-    pyautogui.write(text, interval=TYPE_INTERVAL) 
+    if not text: return
+    pyautogui.write(text, interval=TYPE_INTERVAL)
 
 def switch_language():
-    """ (นำกลับมา) ฟังก์ชันสำหรับสลับภาษา (เวอร์ชัน 'ตัวหนอน') """
-    print("    • [Action] Switching language (Grave Accent '`')...")
-    pyautogui.keyDown('`') # กดปุ่ม '`' ค้าง
-    time.sleep(0.05)       # หน่วงนิดนึง
-    pyautogui.keyUp('`')   # ปล่อยปุ่ม '`'
+    # กดแล้วปล่อยทันที (Tap) เพื่อความไว
+    pyautogui.press('`') 
 
-# (นำกลับมา) ตัวแปร Global เพื่อจำสถานะคีย์บอร์ด (EN หรือ TH)
-CURRENT_KEYBOARD_LANG = 'en' 
+CURRENT_KEYBOARD_LANG = 'en'
 
-# 💚 [FIX] "แผนที่คีย์บอร์ด" (ปัตตะโชติ: ไทย -> อังกฤษ)
-
+# 💚 [MAP] แผนที่คีย์บอร์ด Hybrid (Pattachote + Kedmanee)
 THAI_KEY_MAP = {
-    # แถวตัวเลข (ไม่ Shift) - (ผมปรับ 'ถ' = '5' ตามที่คุณเบอร์เกอร์บอก)
+    # --- แถวตัวเลข (Pattachote) ---
     'ๅ': '1', '/': '2', '-': '3', 'ภ': '4', 'ถ': '5', 'ุ': '6', 'ึ': '7', 'ค': '8', 'ต': '9', 'จ': '0', 'ข': '-', 'ช': '=',
-    
-        # แถวตัวเลข (Shift)
     '+': 'shift+1', '๑': 'shift+2', '๒': 'shift+3', '๓': 'shift+4', '๔': 'shift+5', 
     '๕': 'shift+8', '๖': 'shift+9', '๗': 'shift+0', '๘': 'shift+-', '๙': 'shift+=',
 
-    # แถว Q (ไม่ Shift)
+    # --- แถว Q (Kedmanee) ---
     'ๆ': 'q', 'ไ': 'w', 'ำ': 'e', 'พ': 'r', 'ะ': 't', 'ั': 'y', 'ี': 'u', 'ร': 'i', 'น': 'o', 'ย': 'p', 'บ': '[', 'ล': ']', 'ฃ': '\\',
-     # แถว Q (Shift)
     '๐': 'shift+q', '"': 'shift+w', 'ฎ': 'shift+e', 'ฑ': 'shift+r', 'ธ': 'shift+t', 
     'ํ': 'shift+y', '๊': 'shift+u', 'ณ': 'shift+i', 'ฯ': 'shift+o', 'ญ': 'shift+p', 
     'ฐ': 'shift+[', ',': 'shift+]', 'ฅ': 'shift+\\',
 
-    # แถว A (ไม่ Shift)
+    # --- แถว A (Kedmanee) ---
     'ฟ': 'a', 'ห': 's', 'ก': 'd', 'ด': 'f', 'เ': 'g', '้': 'h', '่': 'j', 'า': 'k', 'ส': 'l', 'ว': ';', 'ง': "'",
-    # แถว A (Shift)
     'ฤ': 'shift+a', 'ฆ': 'shift+s', 'ฏ': 'shift+d', 'โ': 'shift+f', 'ฌ': 'shift+g', 
     '็': 'shift+h', '๋': 'shift+j', 'ษ': 'shift+k', 'ศ': 'shift+l', 'ซ': 'shift+;', '.': "shift+'",
 
-    # แถว Z (ไม่ Shift)
+    # --- แถว Z (Kedmanee) ---
     'ผ': 'z', 'ป': 'x', 'แ': 'c', 'อ': 'v', 'ิ': 'b', 'ื': 'n', 'ท': 'm', 'ม': ',', 'ใ': '.', 'ฝ': '/',
-    # แถว Z (Shift)
     '(': 'shift+z', ')': 'shift+x', 'ฉ': 'shift+c', 'ฮ': 'shift+v', 'ฺ': 'shift+b', 
-    '์': 'shift+n', '?': 'shift+m', 'ฒ': 'shift+,', 'ฬ': 'shift+.', 'ฦ': 'shift+/',
+    '์': 'shift+n', '?': 'shift+m', 'ฒ': 'shift+,', 'ฬ': 'shift+.', 'ฦ': 'shift+/', # 💚 [FIX] แก้ Syntax Error ตรง ?
 
-    # ปุ่ม Grave (ตัวหนอน)
-    '%': '`', '_': 'shift+`',
-
-    # (Space)
-    ' ': 'space',
+    '%': '`', '_': 'shift+`', ' ': 'space',
 }
 
-
 def type_thai_via_mapping(thai_text):
-    """
-    (ฟังก์ชันใหม่) พิมพ์ภาษาไทยโดยการ "กด" ปุ่มอังกฤษที่ตรงกัน
-    """
     print(f"    • Mapping (TH): {thai_text}")
     for char in thai_text:
         if char not in THAI_KEY_MAP:
@@ -146,251 +103,183 @@ def type_thai_via_mapping(thai_text):
             
         key_to_press = THAI_KEY_MAP[char]
         
-        # 💚 [FIX] แก้ Bug 2: เพิ่ม Logic การกด Shift ที่ถูกต้อง
         if 'shift+' in key_to_press:
             key = key_to_press.split('+')[1]
-            
-            # 💚 [FIX] "กดค้าง-กดค้าง-ปล่อย-ปล่อย"
+            # ลดเวลาหน่วงให้เหลือน้อยที่สุดสำหรับ Turbo
             pyautogui.keyDown('shift')
-            pyautogui.keyDown(key)
-            time.sleep(0.05) # หน่วงให้ OS รับรู้
-            pyautogui.keyUp(key)
+            pyautogui.press(key)
             pyautogui.keyUp('shift')
-            
         else:
             pyautogui.press(key_to_press)
-
-        # 💚 [FIX] แก้ Bug 3: ใช้ความเร็ว "ช้า" (THAI_TYPE_INTERVAL)
+        
         time.sleep(THAI_TYPE_INTERVAL)
 
-
 def type_or_paste(text, field_name=""):
-    """
-    💚 [FIX] "กลยุทธ์ใหม่" (ลูกผสม): พิมพ์อังกฤษ / แมปปิ้งไทย
-    """
     global CURRENT_KEYBOARD_LANG
-
     if not text:
         print(f"  • {field_name}: <Empty> Skipping")
         return
 
-    print(f"  • {field_name}: Typing/Mapping (Final Strategy)...")
-
-    # 1. แยกข้อความเป็นก้อน "ไทย" และ "ไม่ไทย"
-    blocks = re.finditer(r'[\u0E00-\u0E7F]+|[^\u0E00-\u0E7F]+', text)
+    print(f"  • {field_name}: Processing...")
     
-    for block in blocks:
-        chunk = block.group(0)
-        is_chunk_thai = bool(thai_pat.search(chunk))
+    try:
+        blocks = re.finditer(r'[\u0E00-\u0E7F]+|[^\u0E00-\u0E7F]+', text)
+        
+        for block in blocks:
+            chunk = block.group(0)
+            is_chunk_thai = bool(thai_pat.search(chunk))
 
-        if is_chunk_thai:
-            # 2. ถ้าเป็น "ไทย" (เช่น "กดสิว") -> ใช้ "แมปปิ้ง"
-            if CURRENT_KEYBOARD_LANG == 'en':
-                switch_language() 
-                CURRENT_KEYBOARD_LANG = 'th'
-                # 💚 [FIX] ใช้ค่า WAIT_LANG_SWITCH (2.5s)
-                time.sleep(WAIT_LANG_SWITCH) 
-            
-            type_thai_via_mapping(chunk)
-
-        else:
-            # 3. ถ้าเป็น "อังกฤษ" (เช่น "Acne ") -> ใช้ "พิมพ์" (Type)
-            if CURRENT_KEYBOARD_LANG == 'th':
-                switch_language() 
-                CURRENT_KEYBOARD_LANG = 'en'
-                # 💚 [FIX] ใช้ค่า WAIT_LANG_SWITCH (2.5s)
-                time.sleep(WAIT_LANG_SWITCH) 
-            
-            print(f"    • Typing (EN): {chunk}")
-            type_text(chunk)
-            
-    # 4. (Cleanup) เมื่อพิมพ์เสร็จ, สลับกลับมาเป็น EN เสมอ
-    if CURRENT_KEYBOARD_LANG == 'th':
-        print("    • (Cleanup) Switching back -> EN")
-        switch_language()
-        CURRENT_KEYBOARD_LANG = 'en'
-        # (ไม่ต้องรอหลัง Cleanup ก็ได้ แต่ถ้าจะรอ ก็ใช้ 2.5s)
-        time.sleep(WAIT_LANG_SWITCH)
-
-# ------------------------------------------------------------------
-# จบส่วน [FIX]
-# ------------------------------------------------------------------
+            if is_chunk_thai:
+                if CURRENT_KEYBOARD_LANG == 'en':
+                    switch_language() 
+                    CURRENT_KEYBOARD_LANG = 'th'
+                    time.sleep(WAIT_LANG_SWITCH) 
+                type_thai_via_mapping(chunk)
+            else:
+                if CURRENT_KEYBOARD_LANG == 'th':
+                    switch_language() 
+                    CURRENT_KEYBOARD_LANG = 'en'
+                    time.sleep(WAIT_LANG_SWITCH) 
+                print(f"    • Typing (EN): {chunk}")
+                type_text(chunk)
+                
+    finally:
+        # 💚 [FIX] Safety Net: บังคับสลับกลับเป็น EN เสมอ
+        if CURRENT_KEYBOARD_LANG == 'th':
+            print("    • (Safety Cleanup) Switching back -> EN")
+            switch_language()
+            CURRENT_KEYBOARD_LANG = 'en'
+            time.sleep(WAIT_LANG_SWITCH)
 
 def click_at(name, wait=0.15):
     if name not in POS:
-        raise KeyError(f"ไม่มีพิกัด '{name}' ใน POS")
+        raise KeyError(f"No coordinate found for '{name}'")
     x, y = POS[name]
     pyautogui.click(x, y)
     time.sleep(wait)
 
-# ========== ตรวจสภาพแวดล้อม ==========
-print("=== Self-check ===")
-try:
-    screen_w, screen_h = pyautogui.size()
-    print(f"Screen Resolution: {screen_w}x{screen_h}")
-except Exception as e:
-    print(f"Error checking screen size: {e}")
-# ... (โค้ดส่วน Excel check เหมือนเดิม) ...
+# 💚 [FIX] Dropdown สูตร "จิ้ม-หลบ-รอ-จิ้มซ้ำ" (จำเป็นมากสำหรับ Dropdown ที่หลุดโฟกัสง่าย)
+def click_dropdown_robust(name):
+    if name not in POS:
+        raise KeyError(f"No coordinate found for '{name}'")
+    x, y = POS[name]
+    
+    print(f"    • Dropdown: {name}")
+    pyautogui.click(x, y)       # 1. จิ้มเปิด
+    pyautogui.move(50, 0)       # 2. หลบ
+    time.sleep(WAIT_DROPDOWN_FOCUS) # 3. รอ
+    pyautogui.click(x, y)       # 4. จิ้มซ้ำ (เรียก Focus)
+    time.sleep(0.2) 
+
+# ========== Main ==========
+print("=== System Check ===")
 if not os.path.exists(EXCEL_PATH):
     print(f"ERROR: File not found: {EXCEL_PATH}")
     sys.exit(1)
+
 try:
     wb = openpyxl.load_workbook(EXCEL_PATH, data_only=True)
+    sheet_main = wb[SHEET_MAIN]
+    # 💚 [FIX] โหลดชีต 2 ให้ถูกต้อง
+    sheet_main2 = wb[SHEET_MAIN2]
 except Exception as e:
-    print(f"ERROR: Failed to open Excel file: {e}")
+    print(f"ERROR: Excel error: {e}")
     sys.exit(1)
 
-if SHEET_MAIN not in wb.sheetnames:
-    print(f"ERROR: Sheet '{SHEET_MAIN}' not found (Sheets: {wb.sheetnames})")
-    sys.exit(1)
-if SHEET_MAIN2 not in wb.sheetnames:
-    print(f"ERROR: Sheet '{SHEET_MAIN2}' not found (Needed for Column G)")
-    sys.exit(1)
-
-sheet_main = wb[SHEET_MAIN]
-sheet_main2 = wb[SHEET_MAIN2]
-
-# ========== รับจำนวนรหัส ==========
 try:
-    num_to_add = int(input("Enter number of items to add: ").strip())
-    if num_to_add <= 0:
-        print("Number must be greater than 0.")
-        sys.exit(0)
-except Exception:
-    print("Please enter a valid number.")
+    num_to_add = int(input("Enter number of items: ").strip())
+except:
     sys.exit(0)
 
-# ------------------------------------------------------------------
-#‼️ ‼️ คำเตือน ‼️ ‼️
-# ------------------------------------------------------------------
 print("\n" + "="*50)
-print("!! WARNING: This script will switch languages ('`')")
-print("!! PLEASE SET YOUR KEYBOARD TO (EN) BEFORE STARTING.")
-print(f"!! Using (Focus: {WAIT_DROPDOWN_FOCUS}s, Switch: {WAIT_LANG_SWITCH}s, Type: {TYPE_INTERVAL}s), ThaiType: {THAI_TYPE_INTERVAL}s)")
-print("!! (This will be slow, but safe)")
+print("!! PLEASE SET KEYBOARD TO ENGLISH (EN) NOW.")
+print("!! RUNNING AS ADMIN IS RECOMMENDED.")
+print(f"!! TURBO MODE ACTIVATED (Interval: {THAI_TYPE_INTERVAL}s)")
 print("="*50 + "\n")
-print("!! Starting in 5 seconds...")
+print("Starting in 5 seconds...")
 time.sleep(5)
 
-
-# ========== ทำงานตาม Flow (Flow "ADD" ที่สมบูรณ์) ==========
 for i in range(num_to_add):
     row = START_ROW + i
+    A = safe_str(sheet_main[f"A{row}"].value)
+    B = safe_str(sheet_main[f"B{row}"].value)
+    C = safe_str(sheet_main[f"C{row}"].value)
+    D = safe_str(sheet_main[f"D{row}"].value)
+    E = safe_str(sheet_main[f"E{row}"].value)
+    F = safe_str(sheet_main[f"F{row}"].value)
+    # 💚 [FIX] อ่าน G จาก sheet_main2
+    G = safe_str(sheet_main2[f"G{row}"].value)
+    H = safe_str(sheet_main[f"H{row}"].value)
+    I = safe_str(sheet_main[f"I{row}"].value)
+    J = safe_str(sheet_main[f"J{row}"].value)
+    K = safe_str(sheet_main[f"K{row}"].value)
 
-    # อ่านค่าจากชีต/คอลัมน์ที่กำหนด (Flow "ADD" ใหม่)
-    A = safe_str(sheet_main[f"A{row}"].value)  # รหัส + บาร์โค้ด
-    B = safe_str(sheet_main[f"B{row}"].value)  # ประเภทบริการ (พิมพ์/แมป)
-    C = safe_str(sheet_main[f"C{row}"].value)  # กลุ่มบริการ (พิมพ์/แมป)
-    D = safe_str(sheet_main[f"D{row}"].value)  # ชนิดบริการ (พิมพ์/แมป)
-    E = safe_str(sheet_main[f"E{row}"].value)  # Order Type (พิมพ์/แมป)
-    F = safe_str(sheet_main[f"F{row}"].value)  # ชื่อบริการ (Paste)
-    G = safe_str(sheet_main[f"G{row}"].value)  # ชื่อใบเสร็จ (Paste) -> มาจากชีต G
-    H = safe_str(sheet_main[f"H{row}"].value)  # หน่วยบริการ (พิมพ์/แมป)
-    I = safe_str(sheet_main[f"I{row}"].value)  # ราคา (Paste)
-    J = safe_str(sheet_main[f"J{row}"].value)  # ประเภทราคา (พิมพ์/แมป)
-    K = safe_str(sheet_main[f"K{row}"].value)  # Service QDty (พิมพ์/แมป)
+    if not A: break
 
-    if not A:
-        print(f"\nRow {row}: Column A is empty -> Stopping loop.")
-        break
-
-    print(f"\n=== Processing Item {i+1} (Row {row}) ===")
-    
-    # รีเซ็ตสถานะคีย์บอร์ดเป็น 'en' ทุกครั้งที่เริ่มลูปใหม่
+    print(f"\n=== Processing Row {row} ===")
     CURRENT_KEYBOARD_LANG = 'en' 
 
     try:
-        # 1. กดเพิ่ม
-        click_at("add", wait=0.25)
+        click_at("add", wait=0.3)
+        click_at("service_code", wait=0.1); paste_text(A); time.sleep(0.2)
+        click_at("barcode", wait=0.1); paste_text(A); time.sleep(0.2)
+        
+        # 6. Type
+        click_dropdown_robust("service_type")
+        type_or_paste(B, "Type (B)")
+        time.sleep(0.1); click_at("service_type", wait=0.1)
 
-        # 2. รหัสบริการ
-        click_at("service_code", wait=0.1)
-        # 3. วาง A (ช่องนี้รับ Paste ได้)
-        paste_text(A)
-        time.sleep(0.25)
+        # 9. Group
+        click_dropdown_robust("service_group")
+        type_or_paste(C, "Group (C)")
+        time.sleep(0.1); click_at("service_group", wait=0.1)
 
-        # 4. บาร์โค้ด
-        click_at("barcode", wait=0.1)
-        # 5. วาง A (ช่องนี้รับ Paste ได้)
-        paste_text(A)
-        time.sleep(0.25)
+        # 10. Kind
+        click_dropdown_robust("service_kind")
+        type_or_paste(D, "Kind (D)")
+        time.sleep(0.1); click_at("service_kind", wait=0.1)
 
-        # 6. ประเภทบริการ
-        click_at("service_type", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
-        type_or_paste(B, "ประเภทบริการ (B)")
-        time.sleep(0.2)
-        click_at("service_type", wait=0.1)
-
-        # 9. กลุ่มบริการ
-        click_at("service_group", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
-        type_or_paste(C, "กลุ่มบริการ (C)")
-        time.sleep(0.2)
-        click_at("service_group", wait=0.1)
-
-        # 10. ชนิดบริการ
-        click_at("service_kind", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
-        type_or_paste(D, "ชนิดบริการ (D)")
-        time.sleep(0.2)
-        click_at("service_kind", wait=0.1)
-
-       # 11. Order Type
-        click_at("order_type", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
+        # 11. Order Type
+        click_dropdown_robust("order_type")
         type_or_paste(E, "Order Type (E)")
-        time.sleep(0.2)
-        click_at("order_type", wait=0.1) # คลิกปิด
+        time.sleep(0.1); click_at("order_type", wait=0.1)
 
-        # 12. ชื่อบริการ
-        click_at("service_name", wait=0.1)
-        # 12.1 วาง F (ช่องนี้รับ Paste ได้)
-        paste_text(F); time.sleep(0.25)
+        # 12. Names
+        click_at("service_name", wait=0.1); paste_text(F); time.sleep(0.2)
+        click_at("receipt_name", wait=0.1); paste_text(G); time.sleep(0.2)
 
-        # 13. ชื่อใบเสร็จ
-        click_at("receipt_name", wait=0.1)
-        # 13.1. วาง G (ช่องนี้รับ Paste ได้)
-        paste_text(G); time.sleep(0.25)
+        # 14. Unit
+        click_dropdown_robust("unit")
+        type_or_paste(H, "Unit (H)")
+        time.sleep(0.1); click_at("unit", wait=0.1)
 
-        # 14. หน่วยบริการ
-        click_at("unit", wait=WAIT_DROPDOWN_FOCUS) # 💚 [FIX] ใช้ค่ารอ
-        type_or_paste(H, "หน่วยบริการ (H)")
-        time.sleep(0.2)
-        click_at("unit", wait=0.1) # คลิกปิด
+        click_at("price", wait=0.1); paste_text(I); time.sleep(0.2)
 
-        # 15. ราคา
-        click_at("price", wait=0.1)
-        # 15.1 วาง I (ช่องนี้รับ Paste ได้)
-        paste_text(I); time.sleep(0.25)
+        # 16. Price Type
+        click_dropdown_robust("price_type")
+        type_or_paste(J, "Price Type (J)")
+        time.sleep(0.1); click_at("price_type", wait=0.1)
 
-        # 16. ประเภทราคา
-        click_at("price_type", wait=0.1) # 💚 [FIX] ใช้ค่ารอ
-        type_or_paste(J, "ประเภทราคา (J)")
-        time.sleep(0.2)
-        click_at("price_type", wait=0.1) # คลิกปิด
-
-        # 17. ปรับ Extra เป็น OFF (คลิกสวิตช์)
         click_at("extra_off", wait=0.2)
 
-        # 18. Service Qty
-        click_at("service_qty", wait=0.1) # 💚 [FIX] ใช้ค่ารอ
-        type_or_paste(K, "Service QT (K)")
-        time.sleep(0.2)
+        # 18. Qty
+        click_dropdown_robust("service_qty")
+        type_or_paste(K, "Qty (K)")
+        time.sleep(0.1)
+        # 💚 [FIX] คลิกปิดช่อง K
+        click_at("service_qty", wait=0.1) 
 
-        # 19. คลิก Add บันทึก
-        click_at("save_btn", wait=0.1)
-        time.sleep(1.5)
+        click_at("save_btn", wait=0.1); time.sleep(1.5)
+        click_at("ok_btn", wait=0.1); time.sleep(1.5)
 
-        # 20. คลิก OK/Confirm
-        click_at("ok_btn", wait=0.1)
-        time.sleep(1.5)
-
-        print(f"Success: Item completed for row {row}")
+        print("    • Refreshing (F5)...")
+        pyautogui.press("f5")
+        time.sleep(5.0) 
+        print(f"✅ Success: Row {row}")
 
     except pyautogui.FailSafeException:
-        print("ERROR: Fail-safe triggered (mouse in top-left corner). Stopping.")
-        sys.exit(1)
+        print("⛔ FAILSAFE"); sys.exit(1)
     except Exception as e:
-        print(f"ERROR on row {row}: {type(e).__name__} -> {e}")
-        print("    Suggestion: Check POS coordinates / Check DPI scaling (set to 100%).")
-        sys.exit(1)
+        print(f"❌ ERROR: {e}"); sys.exit(1)
 
-print("\nAll tasks completed successfully!")
-print("Tip: If clicks are inaccurate, set Windows Display Scale to 100% or update POS coordinates.")
+print("\n🎉 All Done!")
