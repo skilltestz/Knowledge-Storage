@@ -14,3 +14,12 @@ End Sub
   s, SORTBY(f, RANDARRAY(ROWS(f))),
   TAKE(s, MIN(10, ROWS(s)))
 )
+
+# แบบ Unique Filter Column B (HN)
+=LET(
+  f, FILTER(Sheet1!A:J, Sheet1!G:G=Sheet2!$A2),   
+  s, SORTBY(f, RANDARRAY(ROWS(f))),                 
+  colB, INDEX(s, , 2),                              
+  u, FILTER(s, MATCH(colB, colB, 0) = SEQUENCE(ROWS(s))), 
+  TAKE(u, 20)
+)
