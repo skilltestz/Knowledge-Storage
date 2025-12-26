@@ -1,0 +1,8 @@
+สิ่งที่ต้องทำคือ เพิ่ม Daily Payment
+Date | Contract ID | ReceiptID | CustomerID | Payment Type | Status
+
+Update ว่า Receipt ID ใดบ้างที่ Void (Tracking จาก Receipt ID)
+โดยการโยนเข้า Workflow เพื่อให้มัน mapping และ update stutus ให้เป็น Void ได้
+
+โยนเข้า  Workflow ในส่วนของ Summarize min, max purchase date ของ HN นั้นเฉพาะที่ไม่ใช่ Deposit
+
