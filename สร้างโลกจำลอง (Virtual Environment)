@@ -1,0 +1,17 @@
+Terminal
+3. สร้างโลกจำลอง (Virtual Environment)
+พิมพ์คำสั่งนี้ลงไปทีละบรรทัดครับ:
+
+สร้างกล่อง: (รอนิดนึง มันกำลังสร้างไฟล์)
+Bash
+python -m venv env
+เดินเข้ากล่อง: (สังเกตว่าหน้าสุดจะมีคำว่า (env) ปรากฏขึ้นมา)
+
+Bash
+env\Scripts\activate
+
+4. ติดตั้ง EasyOCR อีกครั้ง
+พอเราอยู่ใน (env) แล้ว ที่อยู่ไฟล์มันจะสั้นลงมากครับ ให้ลองติดตั้งใหม่:
+
+Bash
+pip install easyocr pyautogui opencv-python
