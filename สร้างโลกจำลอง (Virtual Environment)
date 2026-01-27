@@ -15,3 +15,21 @@ env\Scripts\activate
 
 Bash
 pip install easyocr pyautogui opencv-python
+
+
+
+Drag & Drop for Run  (File .bat)
+@echo off
+cd /d "%~dp0"
+call env\Scripts\activate
+
+:: ตรวจสอบว่ามีการลากไฟล์มาใส่ไหม
+if "%~1"=="" (
+    echo Error: Please drag and drop a Python file onto this script!
+    echo (ลากไฟล์ .py มาวางทับไอคอนนี้เพื่อรัน)
+) else (
+    echo Running: "%~nx1"
+    python "%~1"
+)
+
+pause
