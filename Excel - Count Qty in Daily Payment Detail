@@ -46,3 +46,12 @@ Column V = Payment Amount
 วิธีที่แนะนำที่สุด — ใช้ขอบเขตที่ปลอดภัย + ครอบ IFERROR ตัวนอก
 =IFERROR(SUMPRODUCT(($M2:$M100="PKCN026030601000")/COUNTIFS($A2:$A100,$A2:$A100&"",$M2:$M100,$M2:$M100&"")*$P2:$P100),0)
 เคล็ดลับ: ต่อ &"" ใน COUNTIFS ทำให้ row ว่างถูกนับเป็นกลุ่ม "ว่าง" ด้วยกัน → ตัวหารไม่เป็น 0 อีก แต่เพราะตัวเศษ ($M=...) เป็น 0 อยู่แล้วสำหรับ row ว่าง จึงไม่ส่งผลต่อผลรวม
+
+Gemini ให้ที่ดีที่สุดมา
+
+=LET(
+    TargetID, "PKCN026030601000",
+    FilteredData, FILTER(HSTACK($A$2:$A$5000, $P$2:$P$5000), $M$2:$M$5000=TargetID, {0,0}),
+    UniqueRows, UNIQUE(FilteredData),
+    SUM(CHOOSECOLS(UniqueRows, 2))
+)
