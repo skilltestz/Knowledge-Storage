@@ -39,4 +39,14 @@ Column U = Payment Cash
 Column V = Payment Amount
 
 สูตร Excel ที่ใช้นับว่า Package ID นี้ถูกขายได้กี่แพค, ใน Daily Payment Detail Report ที่ 1 PackageID มีได้หลาย ServiceID (หลาย row)  
-=SUMPRODUCT(($M2:$M18="PKCN026030100070") / COUNTIFS($A2:$A18, $A2:$A18, $M2:$M18, $M2:$M18) * $P2:$P18)
+
+วิธีแก้ที่เสถียรกว่า
+=SUMPRODUCT(($M2:$M20="PKCN026030601000") * ($M2:$M20<>"") * $P2:$P20 / IF($M2:$M20="", 1, COUNTIFS($A2:$A20, $A2:$A20, $M2:$M20, $M2:$M20)))
+หรือเขียนสะอาดกว่านี้ด้วย IF guard:
+
+
+=SUMPRODUCT(IF($M2:$M20="PKCN026030601000", $P2:$P20 / COUNTIFS($A2:$A20, $A2:$A20, $M2:$M20, $M2:$M20), 0))
+
+วิธีที่แนะนำที่สุด — ใช้ขอบเขตที่ปลอดภัย + ครอบ IFERROR ตัวนอก
+=IFERROR(SUMPRODUCT(($M2:$M100="PKCN026030601000")/COUNTIFS($A2:$A100,$A2:$A100&"",$M2:$M100,$M2:$M100&"")*$P2:$P100),0)
+เคล็ดลับ: ต่อ &"" ใน COUNTIFS ทำให้ row ว่างถูกนับเป็นกลุ่ม "ว่าง" ด้วยกัน → ตัวหารไม่เป็น 0 อีก แต่เพราะตัวเศษ ($M=...) เป็น 0 อยู่แล้วสำหรับ row ว่าง จึงไม่ส่งผลต่อผลรวม
