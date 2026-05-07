@@ -1,0 +1,42 @@
+นี้คือชุดข้อมูล แต่มีปัญหาสำหรับบางคำถามเช่น
+Package นี้ ขายได้กี่ทั้งสิ้นกี่แพค?
+Column M คือ PackageID ที่ระบุว่าแพคอะไร
+Column N คือ รหัส ProductID
+กรณีที่ 1 แพคเกจมีหลาย Product ID จะทำการแยกเป็น 2 บรรทัด
+และColumn P คือ Qty 
+หากลูกค้าซื้อ 1 แพคเกจ
+Qty จะขึ้น 1 ทั้ง 2 product ID( สมมุติ PackageID มี Product ID 2 รายการ = 2 row
+หาก Sum ตรงๆจะกลายเป็นมี 2 แพค
+และอย่างบางแพคลูกค้าซื้อ 2 แพคเกจ
+ในแพคเกจมี 2 product id
+Qty จะขึ้น 2 , 2 ทั้ง 2 row ทำให้ กลายเป็น 4
+Receitp ID = Column A
+ยอดขาย = Column U
+จากคำถามนี้ ถ้าจะนับจริงๆต้องใช้ Logic สูตร Excel แบบไหนได้บ้าง
+
+Template Column
+Column A = Receipt ID
+Column B = Invoice ID
+Column C = Contract ID
+Column D = Customer ID
+Column E = Receipt Date
+Column F = Item Type
+Column G = Category
+Column H = Group
+Column I = Type
+Column J = Campaign =TRIM(TEXTBEFORE(L2, ":")) | Lazada 4.4
+Column K = Program Name =TRIM(TEXTAFTER(L2, ":")) | โปรแกรม Wink Plus Armpit 1 time Free 1 time
+Column L = Package Name (ชื่อแพคเกจของ รหัส Column M) | Lazada 4.4 : โปรแกรม Wink Plus Armpit 1 time Free 1 time
+Column M = Package ID 
+Column N = Product ID (Service ID)
+Column O = Product Name
+Column P = Quantity
+Column Q = Perunit
+Column R = Total Amount
+Column S = Payment Ratio
+Column T = Payment Deposit
+Column U = Payment Cash
+Column V = Payment Amount
+
+สูตร Excel ที่ใช้นับว่า Package ID นี้ถูกขายได้กี่แพค, ใน Daily Payment Detail Report ที่ 1 PackageID มีได้หลาย ServiceID (หลาย row)  
+=SUMPRODUCT(($M2:$M18="PKCN026030100070") / COUNTIFS($A2:$A18, $A2:$A18, $M2:$M18, $M2:$M18) * $P2:$P18)
