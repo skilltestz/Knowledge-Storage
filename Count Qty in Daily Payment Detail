@@ -41,10 +41,6 @@ Column V = Payment Amount
 สูตร Excel ที่ใช้นับว่า Package ID นี้ถูกขายได้กี่แพค, ใน Daily Payment Detail Report ที่ 1 PackageID มีได้หลาย ServiceID (หลาย row)  
 
 วิธีแก้ที่เสถียรกว่า
-=SUMPRODUCT(($M2:$M20="PKCN026030601000") * ($M2:$M20<>"") * $P2:$P20 / IF($M2:$M20="", 1, COUNTIFS($A2:$A20, $A2:$A20, $M2:$M20, $M2:$M20)))
-หรือเขียนสะอาดกว่านี้ด้วย IF guard:
-
-
 =SUMPRODUCT(IF($M2:$M20="PKCN026030601000", $P2:$P20 / COUNTIFS($A2:$A20, $A2:$A20, $M2:$M20, $M2:$M20), 0))
 
 วิธีที่แนะนำที่สุด — ใช้ขอบเขตที่ปลอดภัย + ครอบ IFERROR ตัวนอก
