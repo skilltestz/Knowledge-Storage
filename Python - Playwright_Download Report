@@ -1,0 +1,750 @@
+#!/usr/bin/env python3
+"""
+Clinic Report Automation
+Usage: python report_runner.py --report <name> --bu SLC --start 2026-04-01 --end 2026-04-29
+
+Requirements: pip install playwright pandas openpyxl
+              playwright install chromium
+
+Report
+Backoffice:	sales_counselor
+		daily_payment
+		daily_payment_detail
+		branch_sales
+		joborder
+		complimentary_marketing
+		void_receipt
+		doctor_df
+Special:	daily_customer_detail
+		daily_phone_detail
+		hn_visit
+		complimentary
+HN Report:	hn_service
+		
+"""
+
+import asyncio
+import argparse
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Callable, Awaitable
+
+import pandas as pd
+from playwright.async_api import async_playwright, Page
+
+# ──────────────────────────────────────────────
+# CONFIG
+# ──────────────────────────────────────────────
+
+URL        = "https://clinic.revones.com/smartclinic/en"
+SAVE_DIR   = Path.home() / "Downloads"
+CHUNK_DAYS = 14
+MAX_RETRIES = 3
+TIMEOUT     = 1_200_000  # 20 นาที
+
+
+# ──────────────────────────────────────────────
+# DATE HELPERS
+# ──────────────────────────────────────────────
+
+def split_date_range(start: date, end: date, chunk_days: int = CHUNK_DAYS) -> list[tuple[date, date]]:
+    """แบ่ง date range เป็น chunk ตามจำนวนวันที่กำหนด (default = CHUNK_DAYS)
+    แต่ละ report สามารถกำหนด chunk_days ของตัวเองได้
+    """
+    chunks = []
+    current = start
+    while current <= end:
+        chunk_end = min(current + timedelta(days=chunk_days - 1), end)
+        chunks.append((current, chunk_end))
+        current = chunk_end + timedelta(days=1)
+    return chunks
+
+
+def merge_excel_files(files: list[Path], output_path: Path) -> Path:
+    """Merge หลาย Excel ไฟล์เป็นไฟล์เดียว
+    ลบ row1 ออกก่อนทุกไฟล์ เพราะ header จริงอยู่ที่ row2 (header=1)
+    """
+    dfs = [pd.read_excel(f, header=1) for f in files]
+    pd.concat(dfs, ignore_index=True).to_excel(output_path, index=False)
+    print(f"  Merged {len(files)} files → {output_path.name}")
+    return output_path
+
+
+# ──────────────────────────────────────────────
+# CORE STEPS
+# ──────────────────────────────────────────────
+
+async def login(page: Page, username: str, password: str) -> None:
+    await page.goto(URL)
+    await page.get_by_role("textbox", name="User Name *").click()
+    await page.get_by_role("textbox", name="User Name *").fill(username)
+    await page.get_by_role("textbox", name="Password *").click()
+    await page.get_by_role("textbox", name="Password *").fill(password)
+    await page.get_by_role("button", name="Log In").click()
+
+
+async def select_bu(page: Page, bu: str) -> None:
+    if bu.upper() == "SLC":
+        await page.get_by_role("img").first.click()
+        await page.get_by_role("row", name="คลังสำนักงานใหญ่ ").get_by_role("link").click()
+    else:  # Claire Aesthetic
+        await page.get_by_role("img").nth(1).click()
+
+
+async def type_date(page: Page, field_id: str, date_str: str) -> None:
+    """กดวันที่ทีละตัว — fill() ใช้ไม่ได้กับ date field นี้"""
+    await page.locator(field_id).click()
+    await page.keyboard.press("Control+A")
+    await page.keyboard.press("Backspace")
+    for char in date_str:
+        await page.keyboard.press(char)
+        await page.wait_for_timeout(50)
+
+
+async def open_menu(page: Page, menu_name: str) -> None:
+    """กด header menu — กดซ้ำได้ถ้า submenu ซ่อนอยู่"""
+    await page.get_by_role("link", name=menu_name).click()
+
+
+async def wait_for_success(page: Page) -> None:
+    """รอ Loading data successful (แบบ Sales Counselor — มี popup)"""
+    await page.get_by_text("Loading data successful").wait_for(
+        state="visible", timeout=TIMEOUT
+    )
+    await page.get_by_role("button", name="OK").click()
+    await page.wait_for_timeout(3000)
+
+
+async def wait_for_table_data(page: Page, table_id: str = None) -> None:
+    """รอข้อมูลโหลดในตาราง (ไม่มี Loading popup — แบบ Daily Payment)
+    poll ด้วย 'No data available in table' → รอให้ปรากฏ แล้วรอให้หาย
+    ถ้าไม่ปรากฏ (รอบ 2+ มีข้อมูลเดิมค้าง) รอ 5 วิแทน
+    """
+    if table_id:
+        no_data = page.locator(f"#{table_id}").get_by_role(
+            "gridcell", name="No data available in table"
+        )
+    else:
+        no_data = page.get_by_role("gridcell", name="No data available in table")
+
+    try:
+        await no_data.wait_for(state="visible", timeout=10_000)
+        await no_data.wait_for(state="hidden",  timeout=TIMEOUT)
+    except Exception:
+        await page.wait_for_timeout(5000)
+
+
+async def download_excel(page: Page, save_path: Path, btn_locator=None) -> Path:
+    """Click Export to Excel แล้ว save ไฟล์ลง path ที่กำหนด
+    btn_locator: ระบุปุ่มเองได้ถ้า report มีหลาย Export button
+    """
+    if btn_locator is None:
+        btn_locator = page.get_by_role("button", name="Export to Excel")
+    async with page.expect_download() as dl_info:
+        await btn_locator.click()
+    dl = await dl_info.value
+    await dl.save_as(save_path)
+    return save_path
+
+
+async def run_with_retry(page: Page, chunk_fn: Callable[[], Awaitable[Path]]) -> Path:
+    """รัน chunk พร้อม retry — refresh แล้วเริ่มกรอกวันที่ใหม่ถ้าล้มเหลว"""
+    for attempt in range(1, MAX_RETRIES + 1):
+        try:
+            return await chunk_fn()
+        except Exception as e:
+            if attempt == MAX_RETRIES:
+                print(f"  ✗ All {MAX_RETRIES} attempts failed")
+                raise
+            print(f"  ⚠ Attempt {attempt}/{MAX_RETRIES} failed: {type(e).__name__}: {e}")
+            print(f"  ↺ Refreshing page and retrying...")
+            await page.reload()
+            await page.wait_for_timeout(2000)
+
+
+# ──────────────────────────────────────────────
+# REPORTS — Backoffice Report
+# ──────────────────────────────────────────────
+
+async def report_sales_counselor(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Sales Counselor (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Sales Counselor", exact=True).click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_success(page)
+            sp = SAVE_DIR / f"sales_counselor_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"sales_counselor_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_daily_payment(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Daily Payment (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Daily Payment", exact=True).click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page, "table_paymentdetail")
+            await page.wait_for_timeout(3000)
+            sp  = SAVE_DIR / f"daily_payment_{cs}_{ce}.xlsx"
+            btn = page.locator("#table_paymentdetail_wrapper").get_by_role("button", name="Export to Excel")
+            return await download_excel(page, sp, btn)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"daily_payment_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_daily_payment_detail(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Daily Payment Detail (auto-split 14 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Daily Payment Detail").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"daily_payment_detail_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"daily_payment_detail_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_branch_sales(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Branch Sale Report (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Branch Sales").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"branch_sales_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"branch_sales_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_joborder(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Joborder Report (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Joborder", exact=True).click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"joborder_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"joborder_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_complimentary_marketing(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Complimentary Marketing Report (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Complimentary Marketing").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_success(page)
+            sp = SAVE_DIR / f"complimentary_marketing_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"complimentary_marketing_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_void_receipt(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Void Receipt Report (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Void Receipt").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"void_receipt_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"void_receipt_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_doctor_df(page: Page, start_date: str, end_date: str) -> Path:
+    """Backoffice Report → Doctor DF Report (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Backoffice Report ")
+            await page.get_by_role("link", name="Doctor DF").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_success(page)
+            sp = SAVE_DIR / f"doctor_df_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"doctor_df_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+# ──────────────────────────────────────────────
+# REPORTS — Special Report
+# ──────────────────────────────────────────────
+
+async def report_daily_customer_detail(page: Page, start_date: str, end_date: str) -> Path:
+    """Special Report → Daily Customer Detail (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Special Report ")
+            await page.get_by_role("link", name="Daily Customer Detail").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_success(page)
+            sp = SAVE_DIR / f"daily_customer_detail_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"daily_customer_detail_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_daily_phone_detail(page: Page, start_date: str, end_date: str) -> Path:
+    """Special Report → Daily Phone Detail (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Special Report ")
+            await page.get_by_role("link", name="Daily Phone Detail").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_success(page)
+            sp = SAVE_DIR / f"daily_phone_detail_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"daily_phone_detail_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_hn_visit(page: Page, start_date: str, end_date: str) -> Path:
+    """Special Report → HN Visit (auto-split 14 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Special Report ")
+            await page.get_by_role("link", name="HN Visit").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"hn_visit_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"hn_visit_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+async def report_complimentary(page: Page, start_date: str, end_date: str) -> Path:
+    """Special Report → Complimentary (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " Special Report ")
+            await page.get_by_role("link", name="Complimentary").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"complimentary_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"complimentary_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+# ──────────────────────────────────────────────
+# REPORTS — HN Report
+# ──────────────────────────────────────────────
+
+async def report_hn_service(page: Page, start_date: str, end_date: str) -> Path:
+    """HN Report → HN Service Report (auto-split 30 วัน + merge)"""
+    start  = date.fromisoformat(start_date)
+    end    = date.fromisoformat(end_date)
+    chunks = split_date_range(start, end, chunk_days=30)
+    downloaded: list[Path] = []
+
+    for i, (cs, ce) in enumerate(chunks):
+        cs_str = cs.strftime("%Y-%m-%d")
+        ce_str = ce.strftime("%Y-%m-%d")
+        print(f"  [{i+1}/{len(chunks)}] {cs_str} → {ce_str}")
+
+        async def _chunk(cs=cs_str, ce=ce_str) -> Path:
+            await open_menu(page, " HN Report ")
+            await page.get_by_role("link", name="HN Service").click()
+            await type_date(page, "#startDate", cs)
+            await type_date(page, "#endDate",   ce)
+            await page.get_by_role("button", name=" Search").click()
+            await wait_for_table_data(page)
+            await page.wait_for_timeout(3000)
+            sp = SAVE_DIR / f"hn_service_{cs}_{ce}.xlsx"
+            return await download_excel(page, sp)
+
+        filepath = await run_with_retry(page, _chunk)
+        downloaded.append(filepath)
+        print(f"     → {filepath.name}")
+
+    if len(downloaded) == 1:
+        return downloaded[0]
+
+    output = SAVE_DIR / f"hn_service_{start_date}_{end_date}.xlsx"
+    return merge_excel_files(downloaded, output)
+
+
+# ──────────────────────────────────────────────
+# REPORT REGISTRY  (เพิ่ม report ใหม่ที่นี่)
+# ──────────────────────────────────────────────
+
+REPORTS: dict = {
+    # Backoffice Report
+    "sales_counselor":            report_sales_counselor,
+    "daily_payment":              report_daily_payment,
+    "daily_payment_detail":       report_daily_payment_detail,
+    "branch_sales":               report_branch_sales,
+    "joborder":                   report_joborder,
+    "complimentary_marketing":    report_complimentary_marketing,
+    "void_receipt":               report_void_receipt,
+    "doctor_df":                  report_doctor_df,
+
+    # Special Report
+    "daily_customer_detail":      report_daily_customer_detail,
+    "daily_phone_detail":         report_daily_phone_detail,
+    "hn_visit":                   report_hn_visit,
+    "complimentary":              report_complimentary,
+
+    # HN Report
+    "hn_service":                 report_hn_service,
+}
+
+
+# ──────────────────────────────────────────────
+# RUNNER
+# ──────────────────────────────────────────────
+
+async def run(report: str, bu: str, start_date: str, end_date: str,
+              username: str, password: str) -> None:
+    report_fn = REPORTS.get(report)
+    if not report_fn:
+        print(f"Report '{report}' not found. Available: {list(REPORTS.keys())}")
+        return
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=False)
+        context = await browser.new_context(accept_downloads=True)
+        page    = await context.new_page()
+
+        print(f"Logging in ...")
+        await login(page, username, password)
+
+        print(f"Selecting BU: {bu} ...")
+        await select_bu(page, bu)
+
+        print(f"Report: {report}  {start_date} → {end_date}")
+        save_path = await report_fn(page, start_date, end_date)
+
+        print(f"\nDone! → {save_path}")
+        await browser.close()
+
+
+def print_report_list() -> None:
+    """แสดงรายชื่อ report ทั้งหมดแยกตาม Section"""
+    sections = {
+        "Backoffice": [
+            "sales_counselor", "daily_payment", "daily_payment_detail",
+            "branch_sales", "joborder", "complimentary_marketing",
+            "void_receipt", "doctor_df",
+        ],
+        "Special": [
+            "daily_customer_detail", "daily_phone_detail",
+            "hn_visit", "complimentary",
+        ],
+        "HN Report": [
+            "hn_service",
+        ],
+    }
+    print("\nAvailable Reports")
+    print("=" * 35)
+    for section, reports in sections.items():
+        print(f"\nSection : {section}")
+        for r in reports:
+            print(f"  * {r}")
+    print()
+
+
+if __name__ == "__main__":
+    import sys
+
+    _epilog = (
+        "available reports by section:\n"
+        "\n"
+        "  [Backoffice]\n"
+        "    sales_counselor         daily_payment           daily_payment_detail\n"
+        "    branch_sales            joborder                complimentary_marketing\n"
+        "    void_receipt            doctor_df\n"
+        "\n"
+        "  [Special]\n"
+        "    daily_customer_detail   daily_phone_detail\n"
+        "    hn_visit                complimentary\n"
+        "\n"
+        "  [HN Report]\n"
+        "    hn_service\n"
+        "\n"
+        "tip: python report_runner.py --reportlist  (แสดงรายชื่อครบทุก section)"
+    )
+    parser = argparse.ArgumentParser(
+        description="Clinic Report Downloader",
+        usage=(
+            "python report_runner.py "
+            "--username <user> --password <pass> "
+            "--report <name> --bu SLC "
+            "--start yyyy-mm-dd --end yyyy-mm-dd"
+        ),
+        epilog=_epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--username",   default=None,         help="Login username")
+    parser.add_argument("--password",   default=None,         help="Login password")
+    parser.add_argument("--report",     default=None,         choices=list(REPORTS.keys()),
+                        metavar="REPORT",                     help="Report name (see --reportlist for full list)")
+    parser.add_argument("--bu",         default="SLC",        choices=["SLC", "Claire"],    help="Business Unit (default: SLC)")
+    parser.add_argument("--start",      default=None,         help="Start date  yyyy-mm-dd")
+    parser.add_argument("--end",        default=None,         help="End date    yyyy-mm-dd")
+    parser.add_argument("--reportlist", action="store_true",  help="Show all available reports by section")
+    args = parser.parse_args()
+
+    if args.reportlist:
+        print_report_list()
+        sys.exit(0)
+
+    terminal_ready = all([args.username, args.password, args.report, args.start, args.end])
+
+    if terminal_ready:
+        # ── Terminal mode ──
+        asyncio.run(run(args.report, args.bu, args.start, args.end,
+                        args.username, args.password))
+    else:
+        # ── UI mode (double-click หรือ args ไม่ครบ) ──
+        ui_path = Path(__file__).parent / "report_runner_ui.py"
+        import subprocess
+        subprocess.run([sys.executable, str(ui_path)])
