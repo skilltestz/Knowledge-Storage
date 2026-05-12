@@ -55,3 +55,19 @@ Gemini ให้ที่ดีที่สุดมา
     UniqueRows, UNIQUE(FilteredData),
     SUM(CHOOSECOLS(UniqueRows, 2))
 )
+
+
+DAX Formula
+1. ต้องแปลงเป็น  Table ก่อน
+2. Pivot
+3. สร้าง Measure นับ Qty ใช้สูตรนี้
+
+=SUMX(
+    SUMMARIZE(
+        'Range 1',
+        'Range 1'[Receipt ID],
+        'Range 1'[Package ID],
+        'Range 1'[Quantity]
+    ),
+    'Range 1'[Quantity]
+)
