@@ -5,4 +5,10 @@ L2 = Receipt Date
 
 =IF(OR(TEXT(H2,"yyyymm")=TEXT(L2,"yyyymm"), AND(TEXT(H2,"yyyymm")=TEXT(I2,"yyyymm"), TEXT(I2,"yyyymm")=TEXT(L2,"yyyymm"))), "ลูกค้าใหม่", "ลูกค้าเก่า")  
 
+
+H2 = HN Create Date
+I2 = First Purchase Date
+K2 = Receipt Date
+
+
 =IF(AND(YEAR(H2) >= 2021, TEXT(K2, "yyyymm") = TEXT(I2, "yyyymm")), "ลูกค้าใหม่", "ลูกค้าเก่า")
