@@ -1,0 +1,165 @@
+"""
+Lazada Expire Date updater — SmartClinic (Playwright, sync API)
+
+อ่านข้อมูลจาก Lazada Expire.xlsx แล้วอัปเดต Contract Expire ทีละ row
+- A Customer ID   -> #hn
+- B Contract ID   -> row name (B + เว้นวรรค + E)
+- D Receipt Expire-> New Expire (พิมพ์ทีละตัว, format yyyy-mm-dd)
+- E Lazada        -> Search box
+- F Status        -> เขียน "Done" เมื่อจบ 1 row (skip row ที่ Done แล้ว)
+
+ทุก row บันทึกไฟล์ Excel ทันทีหลังทำเสร็จ -> รันซ้ำได้ resume ต่อจากเดิม
+ทุกช่องเคลียร์ก่อนกรอก (Ctrl+A). ใส่ supportRemark ทุก row.
+
+Run:  python lazada_expire.py
+"""
+import re
+import sys
+import traceback
+from datetime import datetime, date
+
+import openpyxl
+from playwright.sync_api import sync_playwright, Page, TimeoutError as PWTimeout
+
+# ---------- CONFIG ----------
+EXCEL_PATH = r"C:\Users\burger.ty\Downloads\Lazada Expire.xlsx"
+URL = "https://clinic.revones.com/smartclinic/en"
+
+USERNAME = "username SLC"          # <- ใส่ user จริง
+PASSWORD = "password อ้างอิง slc"   # <- ใส่ password จริง
+
+DATE_FMT = "%Y-%m-%d"              # format ที่กรอกช่อง New Expire (ตรงกับ Excel)
+
+REMARK = (
+    "Lazada แคมเปญมีอายุ 3 เดือนนับจากวันที่คีย์ขาย\n"
+    "ผู้แก้ไข รหัสพนักงาน 102001164 นาย ธนภัทร เยาว์มณีรัตน์ ครับ"
+)
+
+HEADLESS = False                  # เปิดหน้าจอไว้ดู / login เอง ถ้า cred ไม่ตรง
+SLOW_MO = 500                     # หน่วงทุก action (ms) ทำช้าๆ ให้ดูทัน
+MAX_ROWS = None                   # ทดสอบกี่ row ต่อรอบ (None = ทั้งหมด)
+TYPE_DELAY = 120                  # หน่วงพิมพ์ทีละตัว (ms) ในช่อง New Expire
+STATUS_COL = 6                    # column F
+DONE = "Done"
+# ----------------------------
+
+
+def fmt_date(v):
+    """แปลงค่าวันที่จาก Excel -> string ตาม DATE_FMT"""
+    if isinstance(v, (datetime, date)):
+        return v.strftime(DATE_FMT)
+    return str(v).strip()
+
+
+def login(page: Page):
+    page.goto(URL)
+    page.get_by_role("textbox", name="User Name *").click()
+    page.get_by_role("textbox", name="User Name *").fill(USERNAME)
+    page.get_by_role("textbox", name="Password *").click()
+    page.get_by_role("textbox", name="Password *").fill(PASSWORD)
+    page.get_by_role("button", name="Log In").click()
+    # เข้าเมนู Support
+    page.locator(".white-box.m-b-0").first.click()
+    page.get_by_role("gridcell").nth(2).click()
+    page.get_by_role("link", name=" Support").click()
+    page.locator("#hn").wait_for(state="visible")
+
+
+def clear_fill(locator, value):
+    """เคลียร์ช่องก่อนแล้วกรอกใหม่"""
+    locator.click()
+    locator.press("ControlOrMeta+a")
+    locator.fill(value)
+
+
+def process_one(page: Page, hn: str, contract: str, expire: str, lazada: str):
+    # 1) HN
+    clear_fill(page.locator("#hn"), hn)
+    page.locator("#hn").press("Enter")
+    page.locator("#HNCheck > .fa").click()
+
+    # 2) เข้า Contract -> เปลี่ยน Contract Expire -> Contract Service
+    page.get_by_role("button", name="Contract", exact=True).click()
+    page.get_by_role("button", name="เปลี่ยน Contract Expire").click()
+    page.get_by_role("button", name="Contract Service").click()
+
+    # 3) ค้นหาด้วยชื่อ Lazada (Column E)
+    clear_fill(page.get_by_role("searchbox", name="Search:"), lazada)
+    page.wait_for_timeout(400)  # รอตารางกรอง
+
+    # 4) คลิกปุ่มใน row = Column B + เว้นวรรค + Column E
+    page.get_by_role("row", name=f"{contract} {lazada}").get_by_role("button").click()
+
+    # 5) New Expire (Column D) — เคลียร์แล้วพิมพ์ทีละตัว
+    #    (ห้ามใช้ fill() เพราะ trigger datepicker เด้งเป็น today)
+    ne = page.get_by_role("textbox", name="New Expire")
+    ne.click()
+    ne.press("ControlOrMeta+a")
+    ne.press("Delete")
+    ne.press_sequentially(expire, delay=TYPE_DELAY)  # พิมพ์ char-by-char
+    ne.press("Enter")
+
+    # 6) supportRemark — เคลียร์แล้วกรอกทุก row
+    clear_fill(page.locator("#supportRemark"), REMARK)
+
+    # 7) Update -> OK
+    page.get_by_role("button", name="Update").click()
+    page.get_by_role("button", name="OK").click()
+    page.wait_for_timeout(800)  # ให้ระบบ settle ก่อน row ถัดไป
+
+
+def main():
+    wb = openpyxl.load_workbook(EXCEL_PATH)
+    ws = wb.active
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=HEADLESS, slow_mo=SLOW_MO)
+        page = browser.new_page()
+        login(page)
+
+        ok = 0
+        skipped = 0
+        for r in range(2, ws.max_row + 1):
+            if MAX_ROWS is not None and ok >= MAX_ROWS:
+                print(f"ถึง limit {MAX_ROWS} row -> หยุด")
+                break
+            hn = ws.cell(r, 1).value        # A
+            contract = ws.cell(r, 2).value  # B
+            expire = ws.cell(r, 4).value    # D
+            lazada = ws.cell(r, 5).value    # E
+            status = ws.cell(r, STATUS_COL).value  # F
+
+            if not hn:                       # แถวว่าง
+                continue
+            if str(status).strip() == DONE:  # ทำแล้ว -> ข้าม
+                skipped += 1
+                continue
+
+            hn = str(hn).strip()
+            contract = str(contract).strip()
+            lazada = str(lazada).strip()
+            expire_s = fmt_date(expire)
+
+            print(f"[{r}] HN={hn} Contract={contract} Expire={expire_s}")
+            try:
+                process_one(page, hn, contract, expire_s, lazada)
+            except Exception as e:
+                print(f"  !! ERROR row {r}: {e}")
+                traceback.print_exc()
+                try:
+                    page.screenshot(path=f"error_row_{r}.png")
+                except Exception:
+                    pass
+                break  # หยุด ไม่ mark Done
+
+            # mark Done + save ทันที (resume ได้)
+            ws.cell(r, STATUS_COL).value = DONE
+            wb.save(EXCEL_PATH)
+            ok += 1
+
+        print(f"\nเสร็จ: done={ok} skipped={skipped}")
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()
