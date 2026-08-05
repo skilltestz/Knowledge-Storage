@@ -1,0 +1,96 @@
+import os
+
+def merge_excel(folder_path):
+    import pandas as pd
+    all_data = pd.DataFrame()
+    for file in os.listdir(folder_path):
+        if file.endswith((".xlsx", ".xls")):
+            file_path = os.path.join(folder_path, file)
+            try:
+                df = pd.read_excel(file_path, engine="openpyxl")
+                df["source_file"] = file
+                all_data = pd.concat([all_data, df], ignore_index=True)
+            except Exception as e:
+                print(f"❌ อ่านไฟล์ {file} ไม่ได้: {e}")
+
+    output_file = os.path.join(folder_path, "merged_output.xlsx")
+    all_data.to_excel(output_file, index=False)
+    print("✅ รวมไฟล์เสร็จแล้ว:", output_file)
+
+
+def delete_first_row(folder_path):
+    import pandas as pd
+    for file_name in os.listdir(folder_path):
+        if file_name.endswith('.xlsx'):
+            file_path = os.path.join(folder_path, file_name)
+            try:
+                df = pd.read_excel(file_path, header=None)
+
+                # ลบ Row 1
+                df = df.drop(0, axis=0)
+
+                # ใช้ Row 2 เป็น header
+                df.columns = df.iloc[0]
+                df = df.drop(1, axis=0)
+
+                # เซฟทับไฟล์เดิม
+                df.to_excel(file_path, index=False)
+                print(f"✅ Processed and saved: {file_name}")
+            except Exception as e:
+                print(f"❌ อ่านไฟล์ {file_name} ไม่ได้: {e}")
+
+def delete_first_and_last_row_colL(folder_path):
+    import pandas as pd
+    for file_name in os.listdir(folder_path):
+        if file_name.endswith('.xlsx'):
+            file_path = os.path.join(folder_path, file_name)
+            try:
+                # อ่านไฟล์โดยไม่ใช้ header
+                df = pd.read_excel(file_path, header=None)
+
+                # ✅ ลบแถวแรก
+                df = df.drop(0, axis=0).reset_index(drop=True)
+
+                # ✅ ใช้แถวใหม่เป็น header
+                df.columns = df.iloc[0]
+                df = df.drop(df.index[0]).reset_index(drop=True)
+
+                # ✅ ลบแถวสุดท้ายของคอลัมน์ L ถ้ามีข้อมูล
+                col_L = df.columns[11] if len(df.columns) > 11 else None
+                if col_L and not df.empty:
+                    df = df.drop(df.index[-1])  # ลบแถวสุดท้ายทั้งหมด
+
+                # ✅ เซฟทับไฟล์เดิม
+                df.to_excel(file_path, index=False)
+                print(f"✅ Processed (delete first + last row col L): {file_name}")
+            except Exception as e:
+                print(f"❌ อ่านไฟล์ {file_name} ไม่ได้: {e}")
+
+
+if __name__ == "__main__":
+    # เลือกโหมด
+    print("กรุณาเลือกโหมดการทำงาน:")
+    print("1 = Merge Excel files")
+    print("2 = Delete first row in each Excel file")
+    print("3 = Delete first row and delete last row of column L")
+    print("4 = Choice 2 + Choice 1")
+    print("5 = Choice 3 + Choice 1")
+    choice = input("พิมพ์หมายเลขโหมด: ")
+
+    folder_path = input("กรุณาใส่ path ของโฟลเดอร์ (เช่น C:\\Users\\Download): ")
+    folder_path = r"{}".format(folder_path)
+
+    if choice == "1":
+        merge_excel(folder_path)
+    elif choice == "2":
+        delete_first_row(folder_path)
+    elif choice == "3":
+        delete_first_and_last_row_colL(folder_path)
+    elif choice == "4":
+        delete_first_row(folder_path)
+        merge_excel(folder_path)
+    elif choice =="5":
+        delete_first_and_last_row_colL(folder_path)
+        merge_excel(folder_path)
+    else:
+        print("❌ เลือกโหมดไม่ถูกต้อง")
