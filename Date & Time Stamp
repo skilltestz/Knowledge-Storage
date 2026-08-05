@@ -1,0 +1,3 @@
+Job Order Interface แปลง Job UUID > Date + Time Stamp
+
+=DATE(1970,1,1) + ((HEX2DEC(MID(A1,16,3))*2^48 + HEX2DEC(MID(A1,10,4))*2^32 + HEX2DEC(LEFT(A1,8))) /10000000 - 12219292800) /86400 + 7/24
