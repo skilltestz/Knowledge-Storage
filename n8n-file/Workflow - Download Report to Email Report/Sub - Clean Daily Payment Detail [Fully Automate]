@@ -1,0 +1,1715 @@
+{
+  "name": "SLC - Sub - Clean Daily Payment Detail [Fully Automate]",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "แยก 2 way \nIF = Package ID <> \"\"\n- True Merge PackageID form Database\n\nelse = \"\"\n- False Merge ServiceID from Database",
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -336,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "66e847b4-9dc0-49ee-b2fe-9d011ccb24f7",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "หลัง Merge Package ID \nIF = Category (ประเภทธุรกิจ) = \"\"\n- True Wait\n\nelse = \"\"\n- False Merge Service ID",
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        352
+      ],
+      "typeVersion": 1,
+      "id": "2c2b2f8c-9c78-4aa5-8f77-aee4f1f46a4e",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "### แยก Package ID กับ Service",
+        "height": 208,
+        "width": 150,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        720,
+        528
+      ],
+      "typeVersion": 1,
+      "id": "2aeb1919-2baa-4a93-9828-37e4d2d60742",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "### รายการประเภท Package Category พิเศษ ทั้งหมด",
+        "height": 224,
+        "width": 224,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1392,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "cbfe4bf4-3715-456e-aeb9-22626d4a70f9",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "afd66f52-a333-445e-803d-2195dd17cd51",
+              "leftValue": "={{ $json['Product ID'] }}",
+              "rightValue": "PKHQ",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            },
+            {
+              "id": "02d4fdf5-73d6-4e4f-9573-f4303cc5ca17",
+              "leftValue": "={{ parseFloat($json[\"Product ID\"]) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "4f288e10-f8a9-4f2e-acf1-a08842fad762",
+              "leftValue": "={{ $json['Product ID'] }}",
+              "rightValue": "^[0-9].*",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        384
+      ],
+      "id": "5783d809-25f2-43a8-9f8d-18ec612b2235",
+      "name": "Check Wrong Service ID"
+    },
+    {
+      "parameters": {
+        "content": "Merge Service ID + Normal Package",
+        "height": 176,
+        "width": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        992,
+        800
+      ],
+      "typeVersion": 1,
+      "id": "5156d8cd-a55f-4032-b786-07db1b58421b",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1008,
+        848
+      ],
+      "id": "27829068-7e46-40c1-9886-eeda7ef92c94",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6864eb96-8bdd-409e-9948-9d087fb5c305",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2cbabd39-7ec6-41f5-a52d-98e48e2a67ba",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "685e2367-00e3-4d70-9863-54dfc3b08574",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "623639d6-0341-4b79-b168-669956a7760f",
+              "name": "CustomID",
+              "value": "={{ $json['Customer ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1cc1cbe6-6914-46a3-b069-9f1b2b86ecf2",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "86482595-248e-41e8-94a2-06235a10594e",
+              "name": "Item Type",
+              "value": "={{ $json['System_ID_Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "3432df1c-3244-40f7-b6de-4a277b4c7225",
+              "name": "BU_(ธุรกิจ)",
+              "value": "={{ $json['BU_(ธุรกิจ)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "645de1bc-2a00-4ccb-970b-0cb035764f09",
+              "name": "Category_(ประเภท)",
+              "value": "={{ $json['Category_(ประเภท)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0b2f4e98-a082-4406-a479-93433c3e55bd",
+              "name": "Group_(กลุ่ม)",
+              "value": "={{ $json['Group_(กลุ่ม)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e56b29bf-eb37-4aec-b9ad-c67ec65a641c",
+              "name": "Type_(ชนิด)",
+              "value": "={{ $json['Type_(ชนิด)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "12c0d81a-80cc-41ad-a290-1dde8e16571b",
+              "name": "Package ID",
+              "value": "={{ $json.System_ID }}",
+              "type": "string"
+            },
+            {
+              "id": "75b95044-e422-4232-9998-04c6478258a9",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "fcdb817a-a992-4e9f-9896-06d420f0ca3d",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c581a54c-b37b-45b3-9a70-c424971c1a44",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "f2d318d8-77d2-49cc-a197-f6dd94a28474",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "dd90a1cc-1e30-4e97-b5ae-eeda845ecd75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "a0ac2f44-216a-4720-b320-6ac8999852fe",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "93213932-2553-42a4-b781-741a03f8d182",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "bbdd966d-a855-44f1-8973-0308e3a5c1c6",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        576
+      ],
+      "id": "ae55f632-28f3-42de-b118-3aba518f64f8",
+      "name": "Package_Cleaned_File"
+    },
+    {
+      "parameters": {
+        "content": "### แยกประเภท Package",
+        "height": 176,
+        "width": 208,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        1040
+      ],
+      "typeVersion": 1,
+      "id": "6faac27a-bbfe-47f4-a5dc-a5fe4f38a2ed",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "96cd3450-e594-467a-813e-6161d61e26a7",
+              "leftValue": "={{ $json['Category_(ประเภท)'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        592
+      ],
+      "id": "88502e39-863c-4849-9fc5-0a4be6dc0f8a",
+      "name": "IF Category ใหม่ <> \"\""
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f3904101-ee49-4594-b1be-0a540f2ae1e8",
+              "leftValue": "={{ $json['Package ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        592
+      ],
+      "id": "73bef324-6c32-4a22-8b2d-48fa53699453",
+      "name": "If Package <> \"\""
+    },
+    {
+      "parameters": {
+        "content": "ส่งข้อมูลไป xlookup Package",
+        "height": 80,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        704,
+        960
+      ],
+      "typeVersion": 1,
+      "id": "14bba3a2-7ba7-4e58-b27f-61057cd68eac",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1712,
+        592
+      ],
+      "id": "c10cce92-fc2b-4fe5-840b-22e032aa33ce",
+      "name": "Connect Data Package & Service"
+    },
+    {
+      "parameters": {
+        "content": "ค้นหาว่า Product ID อยู่ Catgry ,Group, Type ใด",
+        "height": 144,
+        "width": 336,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1040,
+        1040
+      ],
+      "typeVersion": 1,
+      "id": "a9c12136-fb99-4d46-bd36-cd2184b207cb",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "### Append เนื้อหาต่อกัน",
+        "height": 208,
+        "width": 208,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1664,
+        544
+      ],
+      "typeVersion": 1,
+      "id": "58810191-397c-433b-a3bb-ef5e0977f666",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d41ca02a-6e61-48f4-9535-a5907288a9d1",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "61d3c884-8bba-4f94-94d3-dee6eaeb597b",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e9c69e7c-84c6-447b-88f9-a551b0dd4a5f",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "69fb0db1-0b76-4654-98cf-36e0146acc86",
+              "name": "CustomID",
+              "value": "={{ $json['Customer ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "050da828-c73c-4f95-817e-2ec43fbfd208",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e31969c1-94fe-4eca-bf2d-5fd3e66ac1ab",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d8cad3d3-b580-4495-9182-2a2f2d5ec35a",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "fb7de341-01de-4a39-8efd-72925bd09f22",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3f42223f-258f-45a7-b16c-123e16633ada",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "4b7e82d3-67a2-4a8e-a537-fa77849252dc",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "3326782d-5e1c-4376-97a6-8e0d0d2160c5",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "99ef658c-185f-48da-850c-88b7cb0901b8",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c3a92041-6272-41e0-abf2-f2064438378d",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "2e9a3c49-a00f-419f-8f66-b82833f42b24",
+              "name": "Perunit",
+              "value": "={{ $json['Perunit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d207ac92-e4a7-4a55-bb4a-51c945b6d69c",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "66feb4ee-da0a-4ee8-beb4-50e51adf3419",
+              "name": "Payment Ratio",
+              "value": "={{ $json['Payment Ratio'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8e3fb61a-81e3-4ecb-9db8-a042d599c9e7",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "f869d357-ff59-4d2a-9f93-fc9d409ad4d0",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "c904a2e5-db77-4ca9-a3ee-70e0acf1d2f8",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1152,
+        848
+      ],
+      "id": "0a47be92-5b27-44d0-ba7e-5e3a0a9996ee",
+      "name": "Service from Package"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "Product ID",
+              "field2": "System_ID"
+            }
+          ]
+        },
+        "joinMode": "keepEverything",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1152,
+        1072
+      ],
+      "id": "4adc0658-7d43-42e4-8c66-04783f5ffc04",
+      "name": "Xlookup Data by ProductID (Keep - Matches)"
+    },
+    {
+      "parameters": {
+        "content": "Check Service ID อยู่ผิดที่",
+        "height": 176,
+        "width": 198,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        352,
+        336
+      ],
+      "typeVersion": 1,
+      "id": "33fb8f60-2ffa-47a6-a063-420701e9ee97",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n## Extract File",
+        "height": 704,
+        "width": 192,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        80,
+        528
+      ],
+      "typeVersion": 1,
+      "id": "f50e940c-3215-4b6e-ac07-750455ec334c",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04d0c99e-85aa-42e2-98c4-5d2b6f3d1650",
+              "leftValue": "={{ $json['Receipt ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        1296
+      ],
+      "id": "7752f0ff-5397-4c35-8fb2-fc5140b37ff3",
+      "name": "Filter RE not empty"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "27600f32-9b86-47fb-a465-35a65075f650",
+              "leftValue": "={{ $json['Category_(ประเภท)'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        1296
+      ],
+      "id": "022252b3-548d-47bd-b2db-18ef02a59662",
+      "name": "IF New Category is not empty"
+    },
+    {
+      "parameters": {
+        "content": "### Filter เฉพาะที่เป็นข้อมูลจาก Input 1",
+        "height": 144,
+        "width": 150,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        1264
+      ],
+      "typeVersion": 1,
+      "id": "d3027acf-19c2-4577-bac8-a3f53505db22",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "### แยกประเภท Keep Matches / Non Matches",
+        "height": 384,
+        "width": 406,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1376,
+        1072
+      ],
+      "typeVersion": 1,
+      "id": "7c27e4a1-ab20-4325-9037-142383935a73",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "Package ID",
+              "field2": "System_ID"
+            }
+          ]
+        },
+        "joinMode": "enrichInput1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1008,
+        592
+      ],
+      "id": "3f76c80c-38b1-4c34-b6f3-cd90d408b517",
+      "name": "Xlookup Data from Package ID"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "report",
+        "options": {
+          "headerRow": true,
+          "range": "A2:S35000"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        576
+      ],
+      "id": "135fe717-f4a0-4d0c-a4c5-b75c59c716eb",
+      "name": "Extract from Report"
+    },
+    {
+      "parameters": {
+        "content": "กรณีมี Non Matches แจ้ง",
+        "height": 208,
+        "width": 662,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        640,
+        -16
+      ],
+      "typeVersion": 1,
+      "id": "f80d67b2-7d81-40cf-8fc4-acf30810287d",
+      "name": "Sticky Note16",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6b6e1e6a-c5bf-4941-a187-8933a8bd8b16",
+              "leftValue": "={{ $json['System_ID_Type'] }}",
+              "rightValue": "Package",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1072
+      ],
+      "id": "da920095-10ee-4748-bab5-67a7b721d1a3",
+      "name": "If System_ID_Type = Package"
+    },
+    {
+      "parameters": {
+        "content": "รอ Combine ข้อมูลกับ Flow Normal Package",
+        "height": 80,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        784,
+        1088
+      ],
+      "typeVersion": 1,
+      "id": "ff3aa3df-2f08-4e66-b537-6ba3c4487b54",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "# Data Preparation",
+        "height": 1248,
+        "width": 2368,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -240,
+        304
+      ],
+      "typeVersion": 1,
+      "id": "17de7da4-5d41-4693-af30-6cb17cc5969c",
+      "name": "Sticky Note22"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        784
+      ],
+      "id": "12eb51ad-c332-4b64-9aa8-47153f41e327",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6864eb96-8bdd-409e-9948-9d087fb5c305",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2cbabd39-7ec6-41f5-a52d-98e48e2a67ba",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "685e2367-00e3-4d70-9863-54dfc3b08574",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "623639d6-0341-4b79-b168-669956a7760f",
+              "name": "CustomID",
+              "value": "={{ $json['CustomID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1cc1cbe6-6914-46a3-b069-9f1b2b86ecf2",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "86482595-248e-41e8-94a2-06235a10594e",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "645de1bc-2a00-4ccb-970b-0cb035764f09",
+              "name": "Category",
+              "value": "={{ $json['Category_(ประเภท)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0b2f4e98-a082-4406-a479-93433c3e55bd",
+              "name": "Group",
+              "value": "={{ $json['Group_(กลุ่ม)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e56b29bf-eb37-4aec-b9ad-c67ec65a641c",
+              "name": "Type",
+              "value": "={{ $json['Type_(ชนิด)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "b614539f-c103-48b9-aeda-833913dc4f86",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "75b95044-e422-4232-9998-04c6478258a9",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "cfd44e44-7ffc-4922-92b5-607e48de3628",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c581a54c-b37b-45b3-9a70-c424971c1a44",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "f2d318d8-77d2-49cc-a197-f6dd94a28474",
+              "name": "Perunit",
+              "value": "={{ $json['Perunit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "dd90a1cc-1e30-4e97-b5ae-eeda845ecd75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "a0ac2f44-216a-4720-b320-6ac8999852fe",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "e7d462d0-74d1-4314-bd4f-acbdab55e3d9",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "bbdd966d-a855-44f1-8973-0308e3a5c1c6",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        1312
+      ],
+      "id": "bbc9db58-e06e-4fa8-aef0-0cb818d28cb7",
+      "name": "Non Matches"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6864eb96-8bdd-409e-9948-9d087fb5c305",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2cbabd39-7ec6-41f5-a52d-98e48e2a67ba",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "685e2367-00e3-4d70-9863-54dfc3b08574",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "623639d6-0341-4b79-b168-669956a7760f",
+              "name": "CustomID",
+              "value": "={{ $json['CustomID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1cc1cbe6-6914-46a3-b069-9f1b2b86ecf2",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "86482595-248e-41e8-94a2-06235a10594e",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "3432df1c-3244-40f7-b6de-4a277b4c7225",
+              "name": "BU_(ธุรกิจ)",
+              "value": "={{ $json['BU_(ธุรกิจ)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "645de1bc-2a00-4ccb-970b-0cb035764f09",
+              "name": "Category_(ประเภท)",
+              "value": "={{ $json['Category_(ประเภท)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0b2f4e98-a082-4406-a479-93433c3e55bd",
+              "name": "Group_(กลุ่ม)",
+              "value": "={{ $json['Group_(กลุ่ม)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e56b29bf-eb37-4aec-b9ad-c67ec65a641c",
+              "name": "Type_(ชนิด)",
+              "value": "={{ $json['Type_(ชนิด)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "b614539f-c103-48b9-aeda-833913dc4f86",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "75b95044-e422-4232-9998-04c6478258a9",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "cfd44e44-7ffc-4922-92b5-607e48de3628",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c581a54c-b37b-45b3-9a70-c424971c1a44",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "f2d318d8-77d2-49cc-a197-f6dd94a28474",
+              "name": "Perunit",
+              "value": "={{ $json['Perunit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "dd90a1cc-1e30-4e97-b5ae-eeda845ecd75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "a0ac2f44-216a-4720-b320-6ac8999852fe",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "e7d462d0-74d1-4314-bd4f-acbdab55e3d9",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "bbdd966d-a855-44f1-8973-0308e3a5c1c6",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        1184
+      ],
+      "id": "b0e391d5-54b6-4c5d-9294-484e508eef64",
+      "name": "Matches"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "mismatch",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        32
+      ],
+      "id": "993e7cd6-e250-4628-940b-68f2ce82e6d0",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "toRecipients": "burger.ty@slc-group.com",
+        "subject": "(Non Match) Workflow - Clean Daily Payment Detail",
+        "bodyContent": "เพิ่มข้อมูลลงใน database",
+        "additionalFields": {
+          "attachments": {
+            "attachments": [
+              {
+                "binaryPropertyName": "mismatch"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        32
+      ],
+      "id": "32ba1ccd-f5bb-4b17-b104-3c5944896d5c",
+      "name": "Send a message",
+      "webhookId": "08dd810d-cef7-436d-8dfb-c6dd430efab3",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "MI0WAs1T0mpyKhfa",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "อย่าลืม เพิ่ม Flow add miss match to Excel",
+        "height": 80,
+        "width": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        608,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "9cfd0eef-e21a-40b5-85f5-4e4d40931a27",
+      "name": "Sticky Note14",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01SZ7HYWBAN4FF2Y4AU5E2NPGOYX2XSF4N",
+          "mode": "list",
+          "cachedResultName": "Service_Database",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B5D0A6F20-8063-49A7-A6BC-CEC5F579178D%7D&file=Service_Database.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{89463FC6-8F86-4760-9680-0DDF3E21A78B}",
+          "mode": "list",
+          "cachedResultName": "Ref",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B5D0A6F20-8063-49A7-A6BC-CEC5F579178D%7D&file=Service_Database.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Ref!A1"
+        },
+        "useRange": true,
+        "range": "A1:F10000",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        1072
+      ],
+      "id": "be8a8657-17af-442f-8d0b-0388f1da31d5",
+      "name": "Service_database",
+      "executeOnce": true,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "mBOjUWAQzhafIofZ",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "value": "01SZ7HYWBAN4FF2Y4AU5E2NPGOYX2XSF4N",
+          "mode": "list",
+          "cachedResultName": "Service_Database",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B5D0A6F20-8063-49A7-A6BC-CEC5F579178D%7D&file=Service_Database.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{89463FC6-8F86-4760-9680-0DDF3E21A78B}",
+          "mode": "list",
+          "cachedResultName": "Ref",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B5D0A6F20-8063-49A7-A6BC-CEC5F579178D%7D&file=Service_Database.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Ref!A1"
+        },
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "System_ID",
+              "fieldValue": "={{ $json['Product ID'] }}"
+            },
+            {
+              "column": "Name",
+              "fieldValue": "={{ $json['Product Name'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        -144
+      ],
+      "id": "26f4688a-db14-4954-9bdb-17533a1fdc86",
+      "name": "Append data to sheet",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "mBOjUWAQzhafIofZ",
+          "name": "Microsoft Excel account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Merge Package ID กับ Package ID ใน database",
+        "height": 224,
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        960,
+        528
+      ],
+      "typeVersion": 1,
+      "id": "e94829fb-c5f7-4a93-81a7-dc4a420c4898",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "content": "ข้ามก่อนเพราะว่า โหลดมาแก้ไขไม่ได้",
+        "height": 80,
+        "width": 198,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        384,
+        592
+      ],
+      "typeVersion": 1,
+      "id": "644fcf96-ac39-4463-99b6-b221ebcae0a9",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        688,
+        32
+      ],
+      "id": "b2e24dd3-4e74-4084-9075-61233425b6be",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "mismatch",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1840,
+        1376
+      ],
+      "id": "517176cc-abfe-428d-a9bf-972cca2482fa",
+      "name": "Convert to File1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "toRecipients": "burger.ty@slc-group.com",
+        "subject": "(Non Match) Workflow - Clean Daily Payment Detail",
+        "bodyContent": "เพิ่มข้อมูลลงใน database",
+        "additionalFields": {
+          "attachments": {
+            "attachments": [
+              {
+                "binaryPropertyName": "mismatch"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        1376
+      ],
+      "id": "86f9f279-ef1f-4d56-9a2d-d4b8a00af5f7",
+      "name": "Send a message1",
+      "webhookId": "08dd810d-cef7-436d-8dfb-c6dd430efab3",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "MI0WAs1T0mpyKhfa",
+          "name": "Microsoft Outlook account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "value": "01SZ7HYWBAN4FF2Y4AU5E2NPGOYX2XSF4N",
+          "mode": "list",
+          "cachedResultName": "Service_Database",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B5D0A6F20-8063-49A7-A6BC-CEC5F579178D%7D&file=Service_Database.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{89463FC6-8F86-4760-9680-0DDF3E21A78B}",
+          "mode": "list",
+          "cachedResultName": "Ref",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B5D0A6F20-8063-49A7-A6BC-CEC5F579178D%7D&file=Service_Database.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Ref!A1"
+        },
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "System_ID",
+              "fieldValue": "={{ $json['Product ID'] }}"
+            },
+            {
+              "column": "Name",
+              "fieldValue": "={{ $json['Product Name'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        1184
+      ],
+      "id": "f1d060aa-960b-433f-96bd-380d151563a1",
+      "name": "Append data to sheet1",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "mBOjUWAQzhafIofZ",
+          "name": "Microsoft Excel account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "['Product ID']",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        1184
+      ],
+      "id": "208bf3d2-bc10-423a-8174-eb8c19e7e0a1",
+      "name": "Remove Duplicates",
+      "disabled": true
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "fileName": "daily_payment_detail_2026-04-27-2026-05-03.xlsx",
+          "fileExtension": "xlsx",
+          "fileSize": "6.27 MB"
+        },
+        "binary": {
+          "report": {
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "fileExtension": "xlsx",
+            "data": "filesystem-v2",
+            "directory": "C:/Users/burger.ty/.n8n-files",
+            "fileName": "daily_payment_detail_2026-04-27-2026-05-03.xlsx",
+            "id": "filesystem-v2:workflows/9A6SIrg3JOsyNCLj/executions/2235/binary_data/274cc73d-5db8-496d-bd7b-0945a5de8a4d",
+            "fileSize": "6.27 MB",
+            "bytes": 6271353
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Check Wrong Service ID": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If Package <> \"\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "Service from Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Package_Cleaned_File": {
+      "main": [
+        [
+          {
+            "node": "Connect Data Package & Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Category ใหม่ <> \"\"": {
+      "main": [
+        [
+          {
+            "node": "Package_Cleaned_File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If Package <> \"\"": {
+      "main": [
+        [
+          {
+            "node": "Xlookup Data from Package ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Service from Package": {
+      "main": [
+        [
+          {
+            "node": "Xlookup Data by ProductID (Keep - Matches)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xlookup Data by ProductID (Keep - Matches)": {
+      "main": [
+        [
+          {
+            "node": "Filter RE not empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter RE not empty": {
+      "main": [
+        [
+          {
+            "node": "IF New Category is not empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Category is not empty": {
+      "main": [
+        [
+          {
+            "node": "Matches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Non Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xlookup Data from Package ID": {
+      "main": [
+        [
+          {
+            "node": "IF Category ใหม่ <> \"\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Report": {
+      "main": [
+        [
+          {
+            "node": "Check Wrong Service ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If System_ID_Type = Package": {
+      "main": [
+        [
+          {
+            "node": "Xlookup Data from Package ID",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Xlookup Data by ProductID (Keep - Matches)",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Extract from Report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Service_database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Non Matches": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Matches": {
+      "main": [
+        [
+          {
+            "node": "Connect Data Package & Service",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Service_database": {
+      "main": [
+        [
+          {
+            "node": "If System_ID_Type = Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Append data to sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Append data to sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "0f7c661a-d24f-4f9b-8435-2f76502ea825",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdd7d60d2b9aa975551a065608386a12823332afa44fa8692e3b6437b2496071"
+  },
+  "id": "HS6FlPIWhTBK0vcg",
+  "tags": [
+    {
+      "updatedAt": "2025-12-25T07:31:48.634Z",
+      "createdAt": "2025-12-25T07:31:48.634Z",
+      "id": "xHq4OnyWRB5t6FeB",
+      "name": "Use"
+    }
+  ]
+}
