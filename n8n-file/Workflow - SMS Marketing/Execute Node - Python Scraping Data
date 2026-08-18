@@ -1,0 +1,240 @@
+import time
+import json
+import os
+from datetime import datetime, timedelta, date
+from playwright.sync_api import Playwright, sync_playwright, expect
+
+NO_DATA_TIMEOUT = 900_000  # 15 min
+LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Report_SMS_last_run.json")
+
+
+def read_last_run_date():
+    """Read last successful run date from log. Returns date object or None."""
+    try:
+        with open(LOG_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return datetime.strptime(data["last_run_date"], "%Y-%m-%d").date()
+    except Exception:
+        return None
+
+
+def write_last_run_date(run_date_str, downloaded_range):
+    """Save last successful run date. Called only when all downloads succeed."""
+    with open(LOG_FILE, "w", encoding="utf-8") as f:
+        json.dump(
+            {"last_run_date": run_date_str, "downloaded_range": downloaded_range},
+            f, ensure_ascii=False, indent=2,
+        )
+
+
+def wait_for_table_data(page) -> None:
+    no_data = page.get_by_role("gridcell", name="No data available in table")
+    try:
+        no_data.wait_for(state="visible", timeout=10_000)
+        # "No data" ปรากฏแล้ว รอให้หายไปเมื่อข้อมูลโหลดเสร็จ
+        no_data.wait_for(state="hidden", timeout=NO_DATA_TIMEOUT)
+    except Exception:
+        # ไม่ปรากฏ = ตารางมีข้อมูลค้างอยู่แล้ว รอสั้นๆ
+        time.sleep(5)
+
+def run(playwright: Playwright) -> None:
+    # --- 1. คำนวณวันที่และเช็กวันหยุดบริษัทปี 2569 (2026) ---
+    today = datetime.now()
+    
+    # รายการวันหยุดบริษัทปี 2569
+    company_holidays = {
+        date(2026, 1, 1),   # วันขึ้นปีใหม่
+        date(2026, 3, 3),   # วันมาฆบูชา
+        date(2026, 4, 6),   # วันจักรี
+        date(2026, 4, 13),  # วันสงกรานต์
+        date(2026, 4, 14),  # วันสงกรานต์
+        date(2026, 4, 15),  # วันสงกรานต์
+        date(2026, 5, 1),   # วันแรงงาน
+        date(2026, 5, 4),   # วันฉัตรมงคล
+        date(2026, 5, 19),   # วันลาป่วย
+        date(2026, 6, 1),   # ชดเชยวันวิสาขบูชา
+        date(2026, 6, 3),   # วันเฉลิมฯ พระราชินี
+        date(2026, 7, 28),  # วันเฉลิมฯ ร.10
+        date(2026, 7, 29),  # วันอาสาฬหบูชา
+        date(2026, 8, 12),  # วันแม่
+        date(2026, 10, 13), # วันนวมินทรมหาราช
+        date(2026, 10, 23), # วันปิยมหาราช
+        date(2026, 12, 7),  # ชดเชยวันพ่อ
+        date(2026, 12, 10), # วันรัฐธรรมนูญ
+        date(2026, 12, 31), # วันสิ้นปี
+    }
+
+    def is_working_day(date_obj):
+        """เช็กว่าเป็นวันทำงานปกติหรือไม่ (ไม่ใช้เสาร์-อาทิตย์ และไม่ใช่วันหยุดบริษัท)"""
+        if date_obj.weekday() in (5, 6): # 5=Saturday, 6=Sunday
+            return False
+        if date_obj.date() in company_holidays:
+            return False
+        return True
+
+    # กำหนดวันจบ คือ เมื่อวานเสมอ
+    end_date_obj = today - timedelta(days=1)
+
+    # หาวันเริ่ม:
+    # - ถ้ามี log รันสำเร็จครั้งก่อน -> เริ่มจากวันที่รันครั้งนั้น (วันนั้นยังไม่ถูกดาวน์โหลด)
+    #   เช่น รันล่าสุด 30/06 (ได้ข้อมูลถึง 29/06) มารันอีกที 03/07 -> start 30/06, end 02/07
+    # - ถ้าไม่มี log -> ถอยหลังจากวันจบจนเจอวันทำงานล่าสุด (logic เดิม)
+    last_run = read_last_run_date()
+    if last_run:
+        start_date_obj = datetime.combine(last_run, datetime.min.time())
+        print(f"Last successful run: {last_run.strftime('%Y-%m-%d')} (from log)")
+    else:
+        start_date_obj = end_date_obj
+        while not is_working_day(start_date_obj):
+            start_date_obj -= timedelta(days=1)
+        print("No log file found, fallback to working-day lookback")
+
+    # ถ้ารันซ้ำวันเดียวกัน (start > end) = ข้อมูลถูกดาวน์โหลดครบแล้ว ไม่ต้องทำอะไร
+    if start_date_obj.date() > end_date_obj.date():
+        result = {
+            "slc_file": None,
+            "claire_file": None,
+            "status": "already_downloaded",
+            "date_range": None,
+        }
+        print("Already downloaded up to yesterday. Nothing to do.")
+        print("\n--- JSON_OUTPUT_START ---")
+        print(json.dumps(result))
+        print("--- JSON_OUTPUT_END ---")
+        return
+
+    # แปลงเป็น String รูปแบบ YYYY-MM-DD
+    start_date_str = start_date_obj.strftime("%Y-%m-%d")
+    end_date_str = end_date_obj.strftime("%Y-%m-%d")
+
+    # สร้างส่วนต่อท้ายชื่อไฟล์ (ถ้าวันเริ่มกับวันจบไม่เหมือนกัน ให้ระบุเป็นช่วง)
+    if start_date_str == end_date_str:
+        file_date_suffix = end_date_str
+    else:
+        file_date_suffix = f"{start_date_str}_to_{end_date_str}"
+
+    print(f"Start Date: {start_date_str}")
+    print(f"End Date:   {end_date_str}")
+    print(f"Date Suffix: {file_date_suffix}")
+    
+    # --- 2. กำหนดโฟลเดอร์ปลายทาง ---
+    download_dir = r"C:\Users\burger.ty\.n8n-files" 
+    print(f"Save Path: {download_dir}")
+
+    browser = playwright.chromium.launch(headless=False)
+    context = browser.new_context()
+    page = context.new_page()
+
+    def fill_date_field(selector, value):
+        page.locator(selector).click()
+        page.locator(selector).press("Control+a")
+        page.locator(selector).press("Backspace")
+        page.locator(selector).press_sequentially(value, delay=50)
+        page.locator(selector).press("Enter")
+        time.sleep(1)
+
+    save_path = None
+    save_path1 = None
+
+    # -------------------------------------------------------
+    # ROUND 1: สำนักงานใหญ่
+    # -------------------------------------------------------
+    try:
+        print("\n--- Round 1: SLC Report ---")
+        page.goto("https://clinic.revones.com/smartclinic/en")
+        
+        page.get_by_role("textbox", name="User Name *").fill("102001164@slc.com")
+        page.get_by_role("textbox", name="Password *").fill("Ty.burger@102001164")
+        page.get_by_role("button", name="Log In").click()
+        
+        page.locator(".white-box.m-b-0").first.click()
+        page.get_by_role("row", name="คลังสำนักงานใหญ่ ").get_by_role("link").click()
+        page.get_by_role("link", name=" HN Report ").click()
+        page.get_by_role("link", name="HN Service").click()
+        
+        fill_date_field("#startDate", start_date_str)
+        fill_date_field("#endDate", end_date_str)
+        
+        page.get_by_role("button", name=" Search").click()
+        print("Waiting for table data...")
+        wait_for_table_data(page)
+
+        with page.expect_download() as download_info:
+            page.get_by_role("button", name="Export to Excel").click()
+        
+        download = download_info.value
+        save_path = f"{download_dir}\\report_sms_slc_{file_date_suffix}.xlsx"
+        download.save_as(save_path)
+        print(f"Saved to: {save_path}")
+        
+        page.get_by_role("link", name="user-img[Burger").click()
+        page.get_by_role("link", name=" Logout").click()
+
+    except Exception as e:
+        print(f"Error in Round 1: {e}")
+
+    # -------------------------------------------------------
+    # ROUND 2: สาขา 2
+    # -------------------------------------------------------
+    try:
+        print("\n--- Round 2: Claire Report ---")
+        page.get_by_role("textbox", name="User Name *").fill("102001164@slc.com")
+        page.get_by_role("textbox", name="Password *").fill("Ty.burger@102001164")
+        page.get_by_role("button", name="Log In").click()
+        
+        page.locator("div:nth-child(2) > .white-box").click()
+        page.get_by_role("link", name=" HN Report ").click()
+        page.get_by_role("link", name="HN Service").click()
+        
+        fill_date_field("#startDate", start_date_str)
+        fill_date_field("#endDate", end_date_str)
+        
+        page.get_by_role("button", name=" Search").click()
+        print("Waiting for table data...")
+        wait_for_table_data(page)
+        
+        with page.expect_download() as download1_info:
+            page.get_by_role("button", name="Export to Excel").click()
+            
+        download1 = download1_info.value
+        save_path1 = f"{download_dir}\\report_claire_sms_{file_date_suffix}.xlsx"
+        download1.save_as(save_path1)
+        print(f"Saved to: {save_path1}")
+        
+        page.get_by_role("link", name="user-imgBurger").click()
+        page.get_by_role("link", name=" Logout").click()
+
+    except Exception as e:
+        print(f"Error in Round 2: {e}")
+
+    context.close()
+    browser.close()
+    print("\nAll tasks completed.")
+
+    # -------------------------------------------------------
+    # เตรียม JSON Output ส่งกลับให้ n8n
+    # -------------------------------------------------------
+    status = "completed" if save_path and save_path1 else "partial_or_failed"
+
+    # บันทึก log เฉพาะกรณีดาวน์โหลดสำเร็จครบทั้ง 2 รอบ (fail = ถือว่ายังไม่ได้โหลด)
+    if status == "completed":
+        today_str = today.strftime("%Y-%m-%d")
+        write_last_run_date(today_str, file_date_suffix)
+        print(f"Log updated: last_run_date = {today_str}")
+    else:
+        print("Download not fully successful. Log NOT updated (will retry range next run).")
+
+    result = {
+        "slc_file": save_path,
+        "claire_file": save_path1,
+        "status": status,
+        "date_range": file_date_suffix
+    }
+    
+    print("\n--- JSON_OUTPUT_START ---")
+    print(json.dumps(result))
+    print("--- JSON_OUTPUT_END ---")
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        run(playwright)
