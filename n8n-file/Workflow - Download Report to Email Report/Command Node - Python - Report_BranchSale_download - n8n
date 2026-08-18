@@ -1,0 +1,106 @@
+import os
+import json
+from datetime import datetime, timedelta
+from playwright.sync_api import Playwright, sync_playwright, expect
+
+def run(playwright: Playwright) -> None:
+    # 1. คำนวณวันที่สำหรับดึง Report (จันทร์ - อาทิตย์ ของสัปดาห์ที่แล้วเสมอ)
+    today = datetime.now()
+
+    # today.weekday() คืนค่า 0 (จันทร์) ถึง 6 (อาทิตย์)
+    # บวก 1 เพื่อให้ได้จำนวนวันที่ต้องถอยหลังไปให้เจอวันอาทิตย์ล่าสุด
+    days_to_last_sunday = today.weekday() + 1
+
+    # ถอยหลังไปหาวันอาทิตย์ของสัปดาห์ก่อน
+    end_date = today - timedelta(days=days_to_last_sunday)
+    # ถอยหลังไปอีก 13 วันจากวันอาทิตย์ เพื่อให้ได้ 14 วันเต็ม (2 สัปดาห์)
+    start_date = end_date - timedelta(days=13)
+
+    start_date_str = start_date.strftime("%Y-%m-%d")
+    end_date_str = end_date.strftime("%Y-%m-%d")
+    file_date_suffix = f"{start_date_str}_{end_date_str}"
+
+    # เตรียมตัวแปรสำหรับเก็บ path แจ้ง n8n
+    save_path = None
+    save_path1 = None # เตรียมไว้สำหรับไฟล์ Claire
+    file_name = None  # ประกาศเผื่อไว้ในกรณีที่เกิด Error ก่อนถึงขั้นตอนตั้งชื่อไฟล์
+
+    browser = playwright.chromium.launch(headless=True)
+    context = browser.new_context()
+    page = context.new_page()
+
+    try:
+        # Login
+        page.goto("https://clinic.revones.com/smartclinic/en")
+        page.get_by_role("textbox", name="User Name *").click()
+        page.get_by_role("textbox", name="User Name *").fill("102001164@slc.com")
+        page.get_by_role("textbox", name="Password *").click()
+        page.get_by_role("textbox", name="Password *").fill("Ty.burger@102001164")
+        page.get_by_role("textbox", name="Password *").press("Enter")
+        page.get_by_role("button", name="Log In").click()
+
+        # Navigate
+        page.get_by_role("heading", name="SLC Clinic").click()
+        page.get_by_role("row", name="คลังสำนักงานใหญ่ ").get_by_role("link").click()
+        page.get_by_role("link", name=" Backoffice Report ").click()
+        page.get_by_role("link", name="Branch Sales").click()
+
+        # 2. ค้นหาวันที่ด้วยการพิมพ์ทีละตัว
+        page.locator("#startDate").click()
+        page.locator("#startDate").clear()
+        page.locator("#startDate").press_sequentially(start_date_str, delay=100)
+
+        page.locator("#endDate").click()
+        page.locator("#endDate").clear()
+        page.locator("#endDate").press_sequentially(end_date_str, delay=100)
+
+        page.get_by_role("button", name=" Search").click()
+
+        # 3. รอข้อมูลโหลดและตรวจสอบว่ามีข้อมูล
+        first_gridcell = page.get_by_role("gridcell").first
+        expect(first_gridcell).not_to_contain_text("No data available in table")
+        page.wait_for_timeout(500)
+
+        # 4. จัดการการดาวน์โหลด
+        with page.expect_download() as download_info:
+            page.get_by_role("button", name="Export to Excel").click()
+        download = download_info.value
+
+        download_dir = r"C:\Users\burger.ty\.n8n-files"
+        os.makedirs(download_dir, exist_ok=True)
+
+        _, file_extension = os.path.splitext(download.suggested_filename)
+        if not file_extension:
+            file_extension = ".xlsx"
+
+        file_name = f"BranchsaleReport_{file_date_suffix}{file_extension}"
+        save_path = os.path.join(download_dir, file_name)
+
+        download.save_as(save_path)
+
+    except Exception as e:
+        print(f"Error during execution: {e}")
+
+    finally:
+        context.close()
+        browser.close()
+
+    # -------------------------------------------------------
+    # เตรียม JSON Output ส่งกลับให้ n8n
+    # -------------------------------------------------------
+    # ปรับเงื่อนไขชั่วคราวให้เช็คแค่ save_path ตัวเดียวก่อนครับ
+    status = "completed" if save_path else "partial_or_failed"
+    result = {
+        "status": status,
+        "file_path": save_path,
+        "file_name": file_name,
+        "start_date": start_date_str,
+        "end_date": end_date_str
+    }
+
+    print("\n--- JSON_OUTPUT_START ---")
+    print(json.dumps(result))
+    print("--- JSON_OUTPUT_END ---")
+
+with sync_playwright() as playwright:
+    run(playwright)
