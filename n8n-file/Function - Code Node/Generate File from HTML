@@ -1,0 +1,36 @@
+// ===================================================================
+// n8n Code Node — HTML → binary (สำหรับส่งต่อ Gotenberg แปลงเป็น PDF)
+// วางต่อจาก node dashboard (n8n_dashboard_codenode_v3.js) ตัวที่ให้ output
+//   { json: { key, bu, subject, preheader, html } } 1 item ต่อ 1 email
+//
+// Mode: "Run Once for Each Item"
+//
+// node นี้แปลง field html (string) -> binary property ชื่อ "html"
+// Gotenberg บังคับให้ไฟล์ HTML ชื่อ index.html เสมอ (entrypoint ของ convert)
+// -> ต่อเข้า HTTP Request node ยิง Gotenberg (ดู GOTENBERG_PDF_SETUP.md)
+// ===================================================================
+
+// ชื่อไฟล์ PDF ปลายทาง — sanitize กัน key/bu ที่มีเว้นวรรค (เช่น "Hair Clinique")
+// หรืออักขระที่ใช้ตั้งชื่อไฟล์ไม่ได้
+const rawName = ($json.key || $json.bu || 'dashboard');
+const safeName = String(rawName).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'dashboard';
+
+return {
+  json: {
+    // เก็บ metadata ไว้ใช้ต่อใน node ถัดๆ ไป (Subject email, ตั้งชื่อไฟล์แนบ ฯลฯ)
+    key: $json.key,
+    bu: $json.bu,
+    subject: $json.subject,
+    preheader: $json.preheader,
+    html: $json.html,           // เก็บ html ต้นฉบับไว้เป็น email body ด้วย (เมลเดียว: body HTML + แนบ PDF)
+    pdfFileName: `${safeName}.pdf`,
+  },
+  binary: {
+    // property name "html" -> อ้างใน HTTP Request node ที่ Body Parameter files
+    html: {
+      data: Buffer.from($json.html, 'utf8').toString('base64'),
+      mimeType: 'text/html',
+      fileName: 'clinic_dashboard.html',   // ห้ามเปลี่ยน — Gotenberg มองหา index.html
+    },
+  },
+};
