@@ -143,8 +143,8 @@ def run(playwright: Playwright) -> None:
         print("\n--- Round 1: SLC Report ---")
         page.goto("https://clinic.revones.com/smartclinic/en")
         
-        page.get_by_role("textbox", name="User Name *").fill("102001164@slc.com")
-        page.get_by_role("textbox", name="Password *").fill("Ty.burger@102001164")
+        page.get_by_role("textbox", name="User Name *").fill("ใส่ Username ตรงนี้")
+        page.get_by_role("textbox", name="Password *").fill("ใส่ Password ตรงนี้")
         page.get_by_role("button", name="Log In").click()
         
         page.locator(".white-box.m-b-0").first.click()
