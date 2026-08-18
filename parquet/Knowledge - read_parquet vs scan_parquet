@@ -10,3 +10,5 @@ scan_parquet = ยังไม่เปิดไฟล์ แค่บอกโ�
 ใช้	เมื่อ
 read_parquet (+ ไม่มี collect)	ต้องการทุกคอลัมน์อยู่แล้ว, ไฟล์เล็ก, จะ inspect ดูข้อมูลเยอะๆ (แบบ dump_all.py, basic_usage.py)
 scan_parquet (+ ต้องมี collect)	แค่ต้องการบางคอลัมน์/บางแถว, ไฟล์ใหญ่, ต้องการเร็วสุด (แบบ quick_sumifs.py)
+
+กฎง่ายๆ: แค่ตอบคำถามเดียว (sum/count/filter เล็กๆ) → ใช้ scan, อยากเห็น/เล่นข้อมูลทั้งตาราง → ใช้ read
