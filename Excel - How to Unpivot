@@ -1,0 +1,7 @@
+1.Choose Data Range
+2.HEADER : Data TAB
+3.ro TABLE/RANGE (Query)
+4. เลือก Column ที่อยาก Unpivot
+5. คลิกขวาที่ Header Column ใด Column นึง
+6. Unpivot Column
+7. ข้อมูลจะย้ายไปอยู่ Column ทางขวาสุด
