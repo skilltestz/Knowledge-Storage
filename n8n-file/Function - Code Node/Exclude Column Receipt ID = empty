@@ -1,0 +1,16 @@
+// ดึงข้อมูลทั้งหมดจากโหนดก่อนหน้า
+const items = $input.all();
+
+// กรองเฉพาะไอเทมที่ 'Receipt ID' ไม่เป็นค่าว่าง, ไม่เป็น null, และไม่เป็น undefined
+const filteredItems = items.filter(item => {
+  const receiptId = item.json['Receipt ID'];
+  
+  // ตรวจสอบว่าเป็น String ที่มีค่า (ไม่ใช่แค่ช่องว่างเปล่าๆ) หรือเป็นตัวเลข
+  if (typeof receiptId === 'string') {
+    return receiptId.trim() !== '';
+  }
+  
+  return receiptId !== null && receiptId !== undefined;
+});
+
+return filteredItems;
