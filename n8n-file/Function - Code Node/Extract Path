@@ -1,0 +1,14 @@
+// 1. ดึงข้อความทั้งหมดที่ Python พิมพ์ออกมา (stdout)
+const stdout = $json.stdout;
+
+// 2. ใช้ Regex ค้นหาเฉพาะบรรทัดที่เป็นปีกกา { ... }
+const jsonMatch = stdout.match(/\{.*\}/); 
+
+if (jsonMatch) {
+  // 3. แปลงข้อความนั้นให้กลายเป็นตัวแปรของ n8n
+  const data = JSON.parse(jsonMatch[0]);
+  return data; 
+}
+
+// กรณีรันแล้วพังหรือไม่เจอ JSON
+return { error: "ไม่พบข้อมูล JSON จาก Python" };
