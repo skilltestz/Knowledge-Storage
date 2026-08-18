@@ -90,3 +90,58 @@ print()
 # =============================================================================
 range_a1_d5.write_excel(r"C:\Users\burger.ty\Downloads\basic_usage_output.xlsx")
 print("เขียนไฟล์ตัวอย่าง -> C:\\Users\\burger.ty\\Downloads\\basic_usage_output.xlsx")
+
+
+# =============================================================================
+# 8. กรณีต้องการ Filter
+# =============================================================================
+# .filter() = เหมือนกด Data > Filter ใน Excel แล้วติ๊กเลือกค่า
+# เงื่อนไขหลายอันต่อกันด้วย & (และ) หรือ | (หรือ) — ต้องมีวงเล็บคร่อมแต่ละเงื่อนไข
+
+# --- BU เป็น Clinic หรือ Hospital (อย่างใดอย่างหนึ่ง) + Round = 2026-08 ---
+filtered = df.filter(
+    pl.col("BU").is_in(["Clinic", "Hospital"]),   # เทียบเท่า BU=Clinic OR BU=Hospital
+    pl.col("Round") == "2026-08",                 # และ Round ต้องตรงรอบนี้ด้วย
+)
+print("Filter BU in [Clinic, Hospital] และ Round=2026-08:")
+print("จำนวนแถวที่ได้:", filtered.height)
+print(filtered.select(["Receipt ID", "BU", "Round", "Payment Amount2"]).head(5))
+print()
+
+# เขียนหลาย .filter() ต่อกันก็ได้ผลเหมือนกัน (อ่านง่ายกว่าถ้าเงื่อนไขเยอะ)
+filtered_v2 = (
+    df.filter(pl.col("BU").is_in(["Clinic", "Hospital"]))
+      .filter(pl.col("Round") == "2026-08")
+)
+assert filtered_v2.height == filtered.height  # ผลเท่ากัน
+
+
+# =============================================================================
+# 9. SUMIFS — ผลรวมแบบมีเงื่อนไข
+# =============================================================================
+# Excel: =SUMIFS(Payment_Amount2, BU, "Clinic")
+# polars: filter ก่อน (=IFS) แล้วค่อย sum (=SUM)
+sum_clinic = (
+    df.filter(pl.col("BU") == "Clinic")
+      .select(pl.col("Payment Amount2").sum())
+      .item()
+)
+print(f"SUMIFS(Payment Amount2, BU=Clinic) = {sum_clinic:,.2f}")
+
+# หลายเงื่อนไขพร้อมกัน — เทียบเท่า SUMIFS(Payment_Amount2, BU,"Clinic", Round,"2026-08")
+sum_clinic_round = (
+    df.filter(pl.col("BU") == "Clinic")
+      .filter(pl.col("Round") == "2026-08")
+      .select(pl.col("Payment Amount2").sum())
+      .item()
+)
+print(f"SUMIFS(Payment Amount2, BU=Clinic, Round=2026-08) = {sum_clinic_round:,.2f}")
+
+# SUMIFS แยกผลตามแต่ละ BU พร้อมกันทีเดียว (เทียบเท่า pivot table ผลรวมต่อ BU)
+sum_by_bu = (
+    df.group_by("BU")
+      .agg(pl.col("Payment Amount2").sum().alias("SUM_Payment_Amount2"))
+      .sort("BU")
+)
+print("\nSUM แยกตามแต่ละ BU:")
+print(sum_by_bu)
