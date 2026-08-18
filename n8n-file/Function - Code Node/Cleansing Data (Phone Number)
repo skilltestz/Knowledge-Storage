@@ -1,0 +1,29 @@
+return items.flatMap(item => {
+  // 1. ดึงค่าเบอร์โทรออกมา
+  const rawPhone = item.json['Phone Number'];
+
+  // ถ้าไม่มีข้อมูลให้ข้าม
+  if (!rawPhone) {
+    return [item];
+  }
+
+  // 2. แยกเบอร์ด้วยลูกน้ำ (,) หรือ สแลช (/)
+  const phoneList = rawPhone.toString().split(/[,\/]/).map(phone => {
+    
+    return phone.toString()
+      .trim()                  // ตัดช่องว่างหน้าหลัง
+      .replace(/[\s-]/g, '')   // ลบขีด (-) และเว้นวรรค (space) ออกให้หมด
+      .replace(/^\+66/, '0');  // ถ้าขึ้นต้นด้วย +66 เปลี่ยนเป็น 0 (ตัวอื่นไม่เปลี่ยน)
+  });
+
+  // 3. สร้างแถวใหม่ส่งกลับไป
+  return phoneList.map(cleanPhone => {
+    return {
+      json: {
+        ...item.json,
+        'Phone Number': cleanPhone 
+      },
+      binary: item.binary 
+    };
+  });
+});
