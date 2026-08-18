@@ -1,0 +1,23 @@
+วิธีแก้ที่ SOURCES ใน database/to_parquet.py:59 — จุดเดียว:
+# Add a line here for every Excel database worth mirroring.
+SOURCES: list[Source] = [
+    Source("history_purchase", "History_Purchase(DP_Detail).xlsx", "rawdata"),
+    Source("customer",   "Customer_Datadase.xlsx",           "<sheet>"),   # เพิ่มบรรทัดแบบนี้
+    Source("slc_service", "2026_SLC_MasterService_Final.xlsx", "<sheet>"),
+]
+// --------------------------------------------------------
+รูปแบบ
+SOURCES: list[Source] = [
+    Source("history_purchase", "History_Purchase(DP_Detail).xlsx", "rawdata"),
+#            ↑ ชื่อ output        ↑ ชื่อไฟล์ใน ONEDRIVE            ↑ ชื่อ sheet
+]
+
+// ------------------------------------------
+จุดอื่นที่แก้ได้
+อยากแก้	แก้ที่
+โฟลเดอร์ต้นทาง	ONEDRIVE — to_parquet.py:24 (บรรทัด)
+ที่เก็บ parquet	OUT_DIR — to_parquet.py:27 (ต้องแก้ PARQUET_DIR ใน db.py:27 ให้ตรงกันด้วย)
+ระดับบีบอัด	COMPRESSION_LEVEL = 9 — to_parquet.py:30
+
+// ----------------------------------------------
+วิธีใช้งาน
