@@ -1,0 +1,33 @@
+"""Template: query the parquet mirror -> write an Excel file.
+
+Edit the QUERY block, run the file. Nothing else needs to change.
+
+    python query_to_excel.py
+"""
+
+from pathlib import Path
+
+import polars as pl
+
+PQ = Path(__file__).parent / "parquet" / "history_purchase.parquet"
+OUT = Path.home() / "Downloads" / "output.xlsx"
+
+# lazy handle: polars only reads the columns/rows the query actually needs
+lf = pl.scan_parquet(PQ)
+
+# ---------------------------------------------------------------- QUERY ------
+# Example: revenue by branch x category for round 2026-08
+df = (
+    lf.filter(pl.col("Round") == "2026-08")
+    .group_by(["Branch Name", "Category"])
+    .agg(
+        pl.col("Payment Amount").sum().round(2).alias("Revenue"),
+        pl.col("Receipt ID").n_unique().alias("Bills"),
+    )
+    .sort("Revenue", descending=True)
+    .collect()
+)
+# -----------------------------------------------------------------------------
+
+df.write_excel(OUT, autofit=True)
+print(f"{df.height:,} rows -> {OUT}")
