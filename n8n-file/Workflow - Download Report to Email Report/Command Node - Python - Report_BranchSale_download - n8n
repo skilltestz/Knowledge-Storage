@@ -33,9 +33,9 @@ def run(playwright: Playwright) -> None:
         # Login
         page.goto("https://clinic.revones.com/smartclinic/en")
         page.get_by_role("textbox", name="User Name *").click()
-        page.get_by_role("textbox", name="User Name *").fill("102001164@slc.com")
+        page.get_by_role("textbox", name="User Name *").fill("ใส่ Username ตรงนี้")
         page.get_by_role("textbox", name="Password *").click()
-        page.get_by_role("textbox", name="Password *").fill("Ty.burger@102001164")
+        page.get_by_role("textbox", name="Password *").fill("ใส่ Password ตรงนี้")
         page.get_by_role("textbox", name="Password *").press("Enter")
         page.get_by_role("button", name="Log In").click()
 
