@@ -1,0 +1,27 @@
+import polars as pl
+
+PQ = r"C:\Users\burger.ty\Downloads\Claude Cowork\database\parquet\history_purchase.parquet"
+
+result = (
+    pl.scan_parquet(PQ)
+    .filter(pl.col("BU") == "Clinic", pl.col("Round") == "2026-08")
+    .select(pl.col("Payment Amount2").sum())
+    .collect()
+    .item()
+)
+
+print(f"{result:,.2f}")
+input("\nกด Enter เพื่อปิดหน้าต่าง...")
+
+Template
+
+import polars as pl
+PQ = r"...\history_purchase.parquet"
+
+result = (
+    pl.scan_parquet(PQ)      # หรือ pl.read_parquet(PQ)
+    .filter(...)             # เงื่อนไข
+    .select(...)             # เลือกคอลัมน์ / sum
+    .collect()                # ← ใส่แค่ตอนใช้ scan
+    .item()                   # ← ใส่แค่ตอนผลเหลือค่าเดียว
+)
