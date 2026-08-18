@@ -1,0 +1,2762 @@
+{
+  "name": "SLC - Preparation Report Detail and Branch [Half Automate] - Manual",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "['Receipt ID']",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        656,
+        400
+      ],
+      "id": "cc06081e-a770-49b8-9824-e9c26373d1a0",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7913db3-b49a-47d2-922f-22f71295f521",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "84ebdb92-0696-4735-b69d-86ee73ac8a08",
+              "name": "From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d845744c-417f-436f-8f4e-01106e052d1a",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6a06c58b-20d2-48c1-819d-e8bd873319cf",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "104dc0ef-abe2-4129-afb4-d14e4b4eb353",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9a9ca1c1-3a25-4349-8daf-5bb9a63fab3c",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomerID }}",
+              "type": "string"
+            },
+            {
+              "id": "6fda3535-c200-4eea-8e0a-f4513ef0475d",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'].toDateTime().format('dd/LL/yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "382b4003-467f-4eb1-a9a9-fa1b2eaf8520",
+              "name": "Receipt Time",
+              "value": "={{ $json['Receipt Date'].toDateTime().format('HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "8d62ed85-56a2-49a3-8252-19d319679e6f",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "40619e0a-c8fc-4379-8589-75a33a7bac5a",
+              "name": "BU",
+              "value": "={{ $json.BU }}",
+              "type": "string"
+            },
+            {
+              "id": "52880bf2-0d21-4bbf-b3eb-60cd02f264ce",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "774cb387-b26d-485d-9453-7b71ad7541f1",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab3f310-28df-4394-a715-7a9c35b5fa8d",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "50a6dedf-0c0e-4beb-a197-d19267194ffa",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "23887aba-ba18-457c-84be-dbecfdf0674e",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f29e6ea-123e-4064-ab94-81ab5f4b6fd9",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "00e14491-0f70-4833-aa7f-a0148ce8690c",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "43817544-0822-4111-b666-610d1dddde90",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "db765ebd-d98c-4169-a3b6-62becc4c4a75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d32ca84a-8ba5-432f-9e8a-3ac1615ba523",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "4a0b97e0-30de-4e1e-abb9-62dec08085d8",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d95811d-1290-462b-bcf3-4c0892670711",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "487d07ca-77d4-42f8-8965-062539ef1e6d",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "40e7675a-1ca0-4c43-bff6-6a9cdd588321",
+              "name": "Ratio",
+              "value": "={{ $json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "dcbf4d59-fa7f-4659-a877-bef2b4d8a1bf",
+              "name": "=Payment Deposit2",
+              "value": "={{ $json['Payment Deposit']*$json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "14f9252a-7f85-48ff-89d1-855a35fd66d5",
+              "name": "Payment Cash2",
+              "value": "={{ $json['Payment Cash']*$json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "80caaf46-f23e-4d3d-9acd-0d871d773b15",
+              "name": "Payment Amount2",
+              "value": "={{ $json['Payment Amount']*$json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "1bc38d6e-9499-4b66-8f99-b9649c94945e",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1328,
+        384
+      ],
+      "id": "d7cfd047-cf42-43ce-9927-3e4af8ae9e8b",
+      "name": "Original"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2645a9f2-1ea2-4e7e-82a3-f8c93b8c0150",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0612e2e3-6953-4929-b1e1-58aaee668b28",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "7cd79a99-9821-4fc1-ba74-8ad278ae69ed",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "092b4aa0-58d8-4400-b7d1-bfc106c65bc0",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomID }}",
+              "type": "string"
+            },
+            {
+              "id": "e34c6c36-c8ea-4d78-927f-90be08e3aeb3",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "ff1b3d1c-85eb-4797-994f-8b08e6c0dbd5",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "5e2f1e56-5bd3-45b2-81cf-237db84a72ba",
+              "name": "BU",
+              "value": "={{ $json['BU_(ธุรกิจ)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "ad57bb9e-4848-4930-9345-f2a1ff3e911b",
+              "name": "Category",
+              "value": "={{ $json['Category_(ประเภท)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "142ebed7-703d-4e78-be4e-90a5185e8640",
+              "name": "Group",
+              "value": "={{ $json['Group_(กลุ่ม)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "18515d95-6519-4bcf-930f-a6a75294cc86",
+              "name": "Type",
+              "value": "={{ $json['Type_(ชนิด)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6ed76f38-5df7-47e4-8347-c2e9802dc4a4",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0a8694e8-d323-4d60-8bf1-83ec99876f91",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "ab968503-5684-462b-9686-3ad505ff97e4",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "5b39b0e0-e53c-40f3-bd43-0849d701b9e9",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "b23be0f6-46fa-464a-aecf-dc62e83c8aae",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "d860db68-fa36-4861-86e0-2bda51e4d7cb",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "372ea267-4e2f-4462-afda-72678a169832",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "ce4fc03f-f7b0-4393-ac3d-a427220e30fb",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d61b9c27-785c-4133-9e5a-76d3bf672bcf",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        -288
+      ],
+      "id": "45acb4a3-c02b-479a-8b37-d3e71363354a",
+      "name": "Daily Payment Detail"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1431ccb7-8e17-4e68-9d22-9946016bcd40",
+              "name": "From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "11b9d78b-8cfd-43a6-ba8d-55d78d63a2ec",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c79e6e2f-0229-4dc8-90ac-bf7f7b50e426",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            },
+            {
+              "id": "8e17d355-770f-499a-9d13-eae199a28d10",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e5d27491-78e8-47a4-9402-1d673d8f94e9",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            },
+            {
+              "id": "f5ca22fe-3ddc-4990-a21a-718a2daa9815",
+              "name": "Detail_Ratio",
+              "value": "={{ $json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "7bd2c2c2-bc0c-47b8-b24a-fdcb128f629c",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "482142db-eeaf-40ed-b878-a025382ec237",
+              "name": "RE_Count",
+              "value": "={{ $json.RE_Count }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        576
+      ],
+      "id": "62fd9e60-ed41-4603-9e8a-5071c166ca8c",
+      "name": "Cleaned Branch Sale"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n# Clean Data\n\n\n\n\n\n\n\n\n\n\n\n\n  ",
+        "height": 1136,
+        "width": 448,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        64,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "c95e8bd9-b720-4eae-9a2b-5a7229764867",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "ขึ้นต้นด้วย PI",
+        "width": 150,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        640,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "78c18c1c-2886-4e1f-89b9-fae918034491",
+      "name": "Sticky Note1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "da583d0f-f8d5-4cd4-b3c4-fa96da1f9907",
+              "leftValue": "={{ $json['Receipt ID'] }}",
+              "rightValue": "PI",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        -112
+      ],
+      "id": "4896196f-d52d-4771-b75b-74eb59c56059",
+      "name": "starts with PI ?"
+    },
+    {
+      "parameters": {
+        "content": "Set Template",
+        "height": 1008,
+        "width": 166,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1776,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "38358f24-677d-4502-af27-f6619fe5a1d1",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7913db3-b49a-47d2-922f-22f71295f521",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "84ebdb92-0696-4735-b69d-86ee73ac8a08",
+              "name": "From Branch",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "d845744c-417f-436f-8f4e-01106e052d1a",
+              "name": "To Branch",
+              "value": "={{ $json['Receipt ID'].slice(2, 4) }}",
+              "type": "string"
+            },
+            {
+              "id": "6a06c58b-20d2-48c1-819d-e8bd873319cf",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "104dc0ef-abe2-4129-afb4-d14e4b4eb353",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9a9ca1c1-3a25-4349-8daf-5bb9a63fab3c",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomerID }}",
+              "type": "string"
+            },
+            {
+              "id": "6fda3535-c200-4eea-8e0a-f4513ef0475d",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'].toDateTime().format('dd/LL/yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "382b4003-467f-4eb1-a9a9-fa1b2eaf8520",
+              "name": "Receipt Time",
+              "value": "={{ $json['Receipt Date'].toDateTime().format('HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "8d62ed85-56a2-49a3-8252-19d319679e6f",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "40619e0a-c8fc-4379-8589-75a33a7bac5a",
+              "name": "BU",
+              "value": "={{ $json.BU }}",
+              "type": "string"
+            },
+            {
+              "id": "52880bf2-0d21-4bbf-b3eb-60cd02f264ce",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "774cb387-b26d-485d-9453-7b71ad7541f1",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab3f310-28df-4394-a715-7a9c35b5fa8d",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "50a6dedf-0c0e-4beb-a197-d19267194ffa",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "23887aba-ba18-457c-84be-dbecfdf0674e",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f29e6ea-123e-4064-ab94-81ab5f4b6fd9",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "00e14491-0f70-4833-aa7f-a0148ce8690c",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "43817544-0822-4111-b666-610d1dddde90",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "db765ebd-d98c-4169-a3b6-62becc4c4a75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d32ca84a-8ba5-432f-9e8a-3ac1615ba523",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "4a0b97e0-30de-4e1e-abb9-62dec08085d8",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d95811d-1290-462b-bcf3-4c0892670711",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "487d07ca-77d4-42f8-8965-062539ef1e6d",
+              "name": "BillType",
+              "value": "={{ $json['Receipt ID'].slice(0, 2) }}",
+              "type": "string"
+            },
+            {
+              "id": "40e7675a-1ca0-4c43-bff6-6a9cdd588321",
+              "name": "Ratio",
+              "value": "=1",
+              "type": "number"
+            },
+            {
+              "id": "dcbf4d59-fa7f-4659-a877-bef2b4d8a1bf",
+              "name": "=Payment Deposit2",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "14f9252a-7f85-48ff-89d1-855a35fd66d5",
+              "name": "Payment Cash2",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "80caaf46-f23e-4d3d-9acd-0d871d773b15",
+              "name": "Payment Amount2",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        -128
+      ],
+      "id": "e5c2d4d5-989f-455e-9b59-c3450393d9cc",
+      "name": "Set Template Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7913db3-b49a-47d2-922f-22f71295f521",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "84ebdb92-0696-4735-b69d-86ee73ac8a08",
+              "name": "From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d845744c-417f-436f-8f4e-01106e052d1a",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6a06c58b-20d2-48c1-819d-e8bd873319cf",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "104dc0ef-abe2-4129-afb4-d14e4b4eb353",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9a9ca1c1-3a25-4349-8daf-5bb9a63fab3c",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomerID }}",
+              "type": "string"
+            },
+            {
+              "id": "6fda3535-c200-4eea-8e0a-f4513ef0475d",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "382b4003-467f-4eb1-a9a9-fa1b2eaf8520",
+              "name": "Receipt Time",
+              "value": "={{ $json['Receipt Time'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8d62ed85-56a2-49a3-8252-19d319679e6f",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "40619e0a-c8fc-4379-8589-75a33a7bac5a",
+              "name": "BU",
+              "value": "={{ $json.BU }}",
+              "type": "string"
+            },
+            {
+              "id": "52880bf2-0d21-4bbf-b3eb-60cd02f264ce",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "774cb387-b26d-485d-9453-7b71ad7541f1",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab3f310-28df-4394-a715-7a9c35b5fa8d",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "50a6dedf-0c0e-4beb-a197-d19267194ffa",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "23887aba-ba18-457c-84be-dbecfdf0674e",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f29e6ea-123e-4064-ab94-81ab5f4b6fd9",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "00e14491-0f70-4833-aa7f-a0148ce8690c",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "43817544-0822-4111-b666-610d1dddde90",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "db765ebd-d98c-4169-a3b6-62becc4c4a75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d32ca84a-8ba5-432f-9e8a-3ac1615ba523",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "4a0b97e0-30de-4e1e-abb9-62dec08085d8",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d95811d-1290-462b-bcf3-4c0892670711",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "487d07ca-77d4-42f8-8965-062539ef1e6d",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "40e7675a-1ca0-4c43-bff6-6a9cdd588321",
+              "name": "Ratio",
+              "value": "={{ $json.Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "dcbf4d59-fa7f-4659-a877-bef2b4d8a1bf",
+              "name": "=Payment Deposit2",
+              "value": "={{ $json['Payment Deposit2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "14f9252a-7f85-48ff-89d1-855a35fd66d5",
+              "name": "Payment Cash2",
+              "value": "={{ $json['Payment Cash2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "80caaf46-f23e-4d3d-9acd-0d871d773b15",
+              "name": "Payment Amount2",
+              "value": "={{ $json['Payment Amount2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "1bc38d6e-9499-4b66-8f99-b9649c94945e",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        608
+      ],
+      "id": "4c3a1c3d-e918-4aee-afb7-6b2862cae8b8",
+      "name": "Set Template Data1"
+    },
+    {
+      "parameters": {
+        "content": "# Bill Type",
+        "height": 560,
+        "width": 230,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1264,
+        256
+      ],
+      "typeVersion": 1,
+      "id": "71bb0757-8897-46b9-ae4a-e943f72bfc40",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9170ee6c-6a37-41ea-be5d-4f37832654fc",
+              "leftValue": "={{ $json.BillType }}",
+              "rightValue": "Original",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        400
+      ],
+      "id": "d3a5ae92-b5de-47be-b144-f944595cbd0b",
+      "name": "Don't Half Bill?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2160,
+        208
+      ],
+      "id": "1d9246f0-3b97-45db-be89-8b3bfb258ac7",
+      "name": "Append Data3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1328,
+        608
+      ],
+      "id": "3153cb5f-7600-446e-a8de-3798820b2b9a",
+      "name": "Append Data2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7913db3-b49a-47d2-922f-22f71295f521",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "84ebdb92-0696-4735-b69d-86ee73ac8a08",
+              "name": "=From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d845744c-417f-436f-8f4e-01106e052d1a",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "5719c5e0-ef46-485b-b240-d459815ef9cd",
+              "name": "Branch Name",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6a06c58b-20d2-48c1-819d-e8bd873319cf",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "104dc0ef-abe2-4129-afb4-d14e4b4eb353",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9a9ca1c1-3a25-4349-8daf-5bb9a63fab3c",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomerID }}",
+              "type": "string"
+            },
+            {
+              "id": "6fda3535-c200-4eea-8e0a-f4513ef0475d",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "382b4003-467f-4eb1-a9a9-fa1b2eaf8520",
+              "name": "Receipt Time",
+              "value": "={{ $json['Receipt Time'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8d62ed85-56a2-49a3-8252-19d319679e6f",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "40619e0a-c8fc-4379-8589-75a33a7bac5a",
+              "name": "BU",
+              "value": "={{ $json.BU }}",
+              "type": "string"
+            },
+            {
+              "id": "52880bf2-0d21-4bbf-b3eb-60cd02f264ce",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "774cb387-b26d-485d-9453-7b71ad7541f1",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab3f310-28df-4394-a715-7a9c35b5fa8d",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "50a6dedf-0c0e-4beb-a197-d19267194ffa",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "23887aba-ba18-457c-84be-dbecfdf0674e",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f29e6ea-123e-4064-ab94-81ab5f4b6fd9",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "00e14491-0f70-4833-aa7f-a0148ce8690c",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "43817544-0822-4111-b666-610d1dddde90",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "db765ebd-d98c-4169-a3b6-62becc4c4a75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d32ca84a-8ba5-432f-9e8a-3ac1615ba523",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "4a0b97e0-30de-4e1e-abb9-62dec08085d8",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d95811d-1290-462b-bcf3-4c0892670711",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "487d07ca-77d4-42f8-8965-062539ef1e6d",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "40e7675a-1ca0-4c43-bff6-6a9cdd588321",
+              "name": "Ratio",
+              "value": "={{ $json.Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "dcbf4d59-fa7f-4659-a877-bef2b4d8a1bf",
+              "name": "=Payment Deposit2",
+              "value": "={{ $json['Payment Deposit2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "14f9252a-7f85-48ff-89d1-855a35fd66d5",
+              "name": "Payment Cash2",
+              "value": "={{ $json['Payment Cash2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "80caaf46-f23e-4d3d-9acd-0d871d773b15",
+              "name": "Payment Amount2",
+              "value": "={{ $json['Payment Amount2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "1bc38d6e-9499-4b66-8f99-b9649c94945e",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2384,
+        208
+      ],
+      "id": "3395f29b-31fe-4924-bddc-5c0951a19800",
+      "name": "Set Template Data2"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "=Daily_Payment_{{ $('Code in JavaScript').item.json.start_date }}_to_{{ $('Code in JavaScript').item.json.end_date }}.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3040,
+        224
+      ],
+      "id": "bc650c68-a671-4d92-9ba0-77b739c65470",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "content": "Set Template (Merge Branch)",
+        "height": 464,
+        "width": 230,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2320,
+        144
+      ],
+      "typeVersion": 1,
+      "id": "b0592d8c-cd6e-4ae7-94d3-69db2b34f4c7",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "# Download Full File",
+        "height": 272,
+        "width": 454,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3008,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "ba5b5328-a2b5-4cd1-86f0-edd70e8503b1",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Requirement Report\n\n1. daily payment detail\n2. service database\n3. branch sale report\n- service sheet \"Ref\"",
+        "height": 208,
+        "width": 224,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1440,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "429b537c-ca9a-4e50-a152-9fd72ecfda6f",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "NbYkR0Z9uDFpDixn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/NbYkR0Z9uDFpDixn",
+          "cachedResultName": "SLC - Sub - Clean Data Branch Sale Report"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        576
+      ],
+      "id": "4f15c1a8-eaee-46a5-aac3-62a9b9f1d111",
+      "name": "Call 'SLC - Sub - Branch Sale"
+    },
+    {
+      "parameters": {
+        "toRecipients": "burger.ty@slc-group.com",
+        "subject": "=Final_Detail (after Merge with Branch) {{ $('สกัด Path1').item.json.start_date }} to {{ $('สกัด Path1').item.json.end_date }}",
+        "bodyContent": "=Final_Detail (after Merge with Branch) {{ $('สกัด Path1').item.json.start_date }} to {{ $('สกัด Path1').item.json.end_date }}",
+        "additionalFields": {
+          "attachments": {
+            "attachments": [
+              {
+                "binaryPropertyName": "data"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        3296,
+        224
+      ],
+      "id": "d157c5f3-dae4-4d0d-bec2-2e9de2563ea1",
+      "name": "Send a message",
+      "webhookId": "b9c1432e-f215-410b-977a-6a3c61a97a2f",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "MI0WAs1T0mpyKhfa",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1776,
+        160
+      ],
+      "id": "89ce75c6-c080-4323-bab7-b44421092902",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. ดึงข้อความทั้งหมดที่ Python พิมพ์ออกมา (stdout)\nconst stdout = $json.stdout;\n\n// 2. ใช้ Regex ค้นหาเฉพาะบรรทัดที่เป็นปีกกา { ... }\nconst jsonMatch = stdout.match(/\\{.*\\}/); \n\nif (jsonMatch) {\n  // 3. แปลงข้อความนั้นให้กลายเป็นตัวแปรของ n8n\n  const data = JSON.parse(jsonMatch[0]);\n  return data; \n}\n\n// กรณีรันแล้วพังหรือไม่เจอ JSON\nreturn { error: \"ไม่พบข้อมูล JSON จาก Python\" };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        -288
+      ],
+      "id": "5f700e49-793a-4c26-83c1-8ccb19cbec92",
+      "name": "สกัด Path"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -480,
+        -288
+      ],
+      "id": "16dbe06d-2564-452f-ba2d-cfb1576ebcd1",
+      "name": "Wait",
+      "webhookId": "0b87650c-a0b6-44b4-b07f-e7bc4a7f2a7b"
+    },
+    {
+      "parameters": {
+        "content": "## Data scraping on Website",
+        "height": 256,
+        "width": 992
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -992,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "27714506-9ae8-4072-ab96-9c2a88fd7b9f",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. ดึงข้อความทั้งหมดที่ Python พิมพ์ออกมา (stdout)\nconst stdout = $json.stdout;\n\n// 2. ใช้ Regex ค้นหาเฉพาะบรรทัดที่เป็นปีกกา { ... }\nconst jsonMatch = stdout.match(/\\{.*\\}/); \n\nif (jsonMatch) {\n  // 3. แปลงข้อความนั้นให้กลายเป็นตัวแปรของ n8n\n  const data = JSON.parse(jsonMatch[0]);\n  return data; \n}\n\n// กรณีรันแล้วพังหรือไม่เจอ JSON\nreturn { error: \"ไม่พบข้อมูล JSON จาก Python\" };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        576
+      ],
+      "id": "4a3a1918-c732-4a17-8e1d-7114e1d816a9",
+      "name": "สกัด Path1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -496,
+        576
+      ],
+      "id": "54ff09cd-21be-4b03-b197-059d23d24eb4",
+      "name": "Wait1",
+      "webhookId": "0b87650c-a0b6-44b4-b07f-e7bc4a7f2a7b"
+    },
+    {
+      "parameters": {
+        "content": "## Data scraping on Website",
+        "height": 256,
+        "width": 960
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1008,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "13ab5580-ff81-4ffc-a31e-3a49575f4f79",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 11
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1696,
+        -96
+      ],
+      "id": "5fe54fc9-8afd-4195-b7a9-b7f506c1fbdb",
+      "name": "Schedule Trigger",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.file_path }}",
+        "options": {
+          "dataPropertyName": "report"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        -288
+      ],
+      "id": "07791d97-b2ce-4e46-964f-cbc60d40b499",
+      "name": "Read Files Daily Payment Detail from Disk"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.file_path }}",
+        "options": {
+          "dataPropertyName": "branchreport"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -192,
+        576
+      ],
+      "id": "ef3eb5a8-5393-43c6-92bb-93c61ee5b1cd",
+      "name": "Read Files Branch Sale Report from Disk"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "To Branch",
+              "field2": "Branch Symbol 2 Digit"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2624,
+        224
+      ],
+      "id": "7d1598e7-52c5-4a1c-8733-2d28c51e6b4d",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "97a4b638-46db-410a-b81f-ba6465b1d2ad",
+              "name": "exportTime",
+              "value": "={{ $now.format('dd/LL/yyyy hh:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "2e25775f-626a-4105-b900-120e2d06ea78",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "84ebdb92-0696-4735-b69d-86ee73ac8a08",
+              "name": "From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d845744c-417f-436f-8f4e-01106e052d1a",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "5719c5e0-ef46-485b-b240-d459815ef9cd",
+              "name": "Branch Name",
+              "value": "={{ $json['ชื่อสาขา'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6a06c58b-20d2-48c1-819d-e8bd873319cf",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "104dc0ef-abe2-4129-afb4-d14e4b4eb353",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9a9ca1c1-3a25-4349-8daf-5bb9a63fab3c",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomerID }}",
+              "type": "string"
+            },
+            {
+              "id": "6fda3535-c200-4eea-8e0a-f4513ef0475d",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'] ? Math.floor(DateTime.fromFormat($json['Receipt Date'].trim(), 'd/M/yyyy', { zone: 'utc' }).toMillis() / 86400000) + 25569 : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "382b4003-467f-4eb1-a9a9-fa1b2eaf8520",
+              "name": "Receipt Time",
+              "value": "={{ $json['Receipt Time'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8d62ed85-56a2-49a3-8252-19d319679e6f",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "40619e0a-c8fc-4379-8589-75a33a7bac5a",
+              "name": "BU",
+              "value": "={{ $json.BU }}",
+              "type": "string"
+            },
+            {
+              "id": "52880bf2-0d21-4bbf-b3eb-60cd02f264ce",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "774cb387-b26d-485d-9453-7b71ad7541f1",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab3f310-28df-4394-a715-7a9c35b5fa8d",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "50a6dedf-0c0e-4beb-a197-d19267194ffa",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "23887aba-ba18-457c-84be-dbecfdf0674e",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f29e6ea-123e-4064-ab94-81ab5f4b6fd9",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "00e14491-0f70-4833-aa7f-a0148ce8690c",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "43817544-0822-4111-b666-610d1dddde90",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "db765ebd-d98c-4169-a3b6-62becc4c4a75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d32ca84a-8ba5-432f-9e8a-3ac1615ba523",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "4a0b97e0-30de-4e1e-abb9-62dec08085d8",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d95811d-1290-462b-bcf3-4c0892670711",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "487d07ca-77d4-42f8-8965-062539ef1e6d",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "40e7675a-1ca0-4c43-bff6-6a9cdd588321",
+              "name": "Ratio",
+              "value": "={{ $json.Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "dcbf4d59-fa7f-4659-a877-bef2b4d8a1bf",
+              "name": "=Payment Deposit2",
+              "value": "={{ $json['Payment Deposit2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "14f9252a-7f85-48ff-89d1-855a35fd66d5",
+              "name": "Payment Cash2",
+              "value": "={{ $json['Payment Cash2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "80caaf46-f23e-4d3d-9acd-0d871d773b15",
+              "name": "Payment Amount2",
+              "value": "={{ $json['Payment Amount2'] }}",
+              "type": "number"
+            },
+            {
+              "id": "1bc38d6e-9499-4b66-8f99-b9649c94945e",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2800,
+        224
+      ],
+      "id": "48cdd4f3-73c3-49fb-b1b9-7f724cc04eb1",
+      "name": "Set Template Data3"
+    },
+    {
+      "parameters": {
+        "command": "=python \"C:\\Users\\burger.ty\\Downloads\\automate\\bot\\Report\\n8n\\Report_BranchSale_download - n8n.py\" --start \"{{ $('Loop Over Items').item.json.start_date }}\" --end \"{{ $('Loop Over Items').item.json.end_date }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        592
+      ],
+      "id": "81c4b19c-eff5-4548-9dbd-d2b5401abc8e",
+      "name": "Run Script (Download Branch Sale Report)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "command": "=python \"C:\\Users\\burger.ty\\Downloads\\automate\\bot\\Report\\n8n\\Report_DP_Detail_download - n8n.py\" --start \"{{ $('Loop Over Items').item.json.start_date }}\" --end \"{{ $('Loop Over Items').item.json.end_date }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        -272
+      ],
+      "id": "a0e0da44-04c0-4232-a5d6-89442d00f1b9",
+      "name": "Run Script (Download Daily Payment Detail Report)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "77b5243a-3266-4cb6-b53c-529566c8013f",
+              "leftValue": "={{ $json.extracted_status.toLowerCase() }}",
+              "rightValue": "=success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -656,
+        -272
+      ],
+      "id": "e58047c2-5637-4928-82d2-f08ea89deb6e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input Config: ปรับเปลี่ยนวันที่เริ่มต้นและสิ้นสุดตรงนี้\nconst globalStart = '2026-06-21';\nconst globalEnd = '2026-08-02'; // ตัวอย่างช่วงยาวๆ\nconst intervalDays = 14; \n\nconst results = [];\nlet currentStart = new Date(globalStart);\nconst finalEnd = new Date(globalEnd);\n\nwhile (currentStart <= finalEnd) {\n    let currentEnd = new Date(currentStart);\n    // บวกไป 13 วัน เพื่อให้รวมวันเริ่มต้นเป็น 14 วันพอดี\n    currentEnd.setDate(currentStart.getDate() + (intervalDays - 1));\n\n    // Cap ไม่ให้เกินวันที่สิ้นสุดที่กำหนดไว้\n    if (currentEnd > finalEnd) {\n        currentEnd = new Date(finalEnd);\n    }\n\n    results.push({\n        json: {\n            start_date: currentStart.toISOString().split('T')[0],\n            end_date: currentEnd.toISOString().split('T')[0]\n        }\n    });\n\n    // เลื่อนวันเริ่มของรอบถัดไปไปอีก 1 วันจากวันสิ้นสุดรอบปัจจุบัน\n    currentStart = new Date(currentEnd);\n    currentStart.setDate(currentStart.getDate() + 1);\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1504,
+        160
+      ],
+      "id": "c38b2f70-8a00-4fa4-9e1c-7e02a4d3df53",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7iuyjbUTzy9u4c0g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7iuyjbUTzy9u4c0g",
+          "cachedResultName": "SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        -288
+      ],
+      "id": "56bf8e60-b3a0-41da-85c1-5a520d94a9b3",
+      "name": "Call 'SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual'"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1248,
+        160
+      ],
+      "id": "fc4b584c-0819-4b49-8b29-9b8582aad2c5",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7913db3-b49a-47d2-922f-22f71295f521",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "84ebdb92-0696-4735-b69d-86ee73ac8a08",
+              "name": "From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d845744c-417f-436f-8f4e-01106e052d1a",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6a06c58b-20d2-48c1-819d-e8bd873319cf",
+              "name": "Invoice ID",
+              "value": "={{ $json['Invoice ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "104dc0ef-abe2-4129-afb4-d14e4b4eb353",
+              "name": "Contract ID",
+              "value": "={{ $json['Contract ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9a9ca1c1-3a25-4349-8daf-5bb9a63fab3c",
+              "name": "CustomerID",
+              "value": "={{ $json.CustomerID }}",
+              "type": "string"
+            },
+            {
+              "id": "6fda3535-c200-4eea-8e0a-f4513ef0475d",
+              "name": "Receipt Date",
+              "value": "={{ $json['Receipt Date'].toDateTime().format('dd/LL/yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "382b4003-467f-4eb1-a9a9-fa1b2eaf8520",
+              "name": "Receipt Time",
+              "value": "={{ $json['Receipt Date'].toDateTime().format('HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "8d62ed85-56a2-49a3-8252-19d319679e6f",
+              "name": "Item Type",
+              "value": "={{ $json['Item Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "40619e0a-c8fc-4379-8589-75a33a7bac5a",
+              "name": "BU",
+              "value": "={{ $json.BU }}",
+              "type": "string"
+            },
+            {
+              "id": "52880bf2-0d21-4bbf-b3eb-60cd02f264ce",
+              "name": "Category",
+              "value": "={{ $json.Category }}",
+              "type": "string"
+            },
+            {
+              "id": "774cb387-b26d-485d-9453-7b71ad7541f1",
+              "name": "Group",
+              "value": "={{ $json.Group }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab3f310-28df-4394-a715-7a9c35b5fa8d",
+              "name": "Type",
+              "value": "={{ $json.Type }}",
+              "type": "string"
+            },
+            {
+              "id": "50a6dedf-0c0e-4beb-a197-d19267194ffa",
+              "name": "Package ID",
+              "value": "={{ $json['Package ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "23887aba-ba18-457c-84be-dbecfdf0674e",
+              "name": "Product ID",
+              "value": "={{ $json['Product ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f29e6ea-123e-4064-ab94-81ab5f4b6fd9",
+              "name": "Product Name",
+              "value": "={{ $json['Product Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "00e14491-0f70-4833-aa7f-a0148ce8690c",
+              "name": "Quantity",
+              "value": "={{ $json.Quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "43817544-0822-4111-b666-610d1dddde90",
+              "name": "Perunit",
+              "value": "={{ $json.Perunit }}",
+              "type": "number"
+            },
+            {
+              "id": "db765ebd-d98c-4169-a3b6-62becc4c4a75",
+              "name": "Total Amount",
+              "value": "={{ $json['Total Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "d32ca84a-8ba5-432f-9e8a-3ac1615ba523",
+              "name": "Payment Deposit",
+              "value": "={{ $json['Payment Deposit'] }}",
+              "type": "number"
+            },
+            {
+              "id": "4a0b97e0-30de-4e1e-abb9-62dec08085d8",
+              "name": "Payment Cash",
+              "value": "={{ $json['Payment Cash'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d95811d-1290-462b-bcf3-4c0892670711",
+              "name": "Payment Amount",
+              "value": "={{ $json['Payment Amount'] }}",
+              "type": "number"
+            },
+            {
+              "id": "487d07ca-77d4-42f8-8965-062539ef1e6d",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "40e7675a-1ca0-4c43-bff6-6a9cdd588321",
+              "name": "Ratio",
+              "value": "={{ $json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "dcbf4d59-fa7f-4659-a877-bef2b4d8a1bf",
+              "name": "=Payment Deposit2",
+              "value": "={{ $json['Payment Deposit']*$json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "14f9252a-7f85-48ff-89d1-855a35fd66d5",
+              "name": "Payment Cash2",
+              "value": "={{ $json['Payment Cash']*$json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "80caaf46-f23e-4d3d-9acd-0d871d773b15",
+              "name": "Payment Amount2",
+              "value": "={{ $json['Payment Amount']*$json.Detail_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "1bc38d6e-9499-4b66-8f99-b9649c94945e",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        624
+      ],
+      "id": "6e288a77-342f-4aef-ba00-26122e353ff6",
+      "name": "Format & Calculate Ratio",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "# New Soluions",
+        "height": 128,
+        "width": 352,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        832,
+        752
+      ],
+      "typeVersion": 1,
+      "id": "5e344598-ff50-44d4-9319-79ac5ea46ef3",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4bf914b3-f492-4329-825d-a6a30afba59c",
+              "leftValue": "={{ $json.extracted_status.toLowerCase() }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -672,
+        592
+      ],
+      "id": "1d911e0f-e975-4921-9ecd-af6acbb9259e",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  const stdout = item.json.stdout || \"\";\n  \n  // ค้นหา pattern \"status\": \"value\"\n  const regex = /\"status\":\\s*\"([^\"]+)\"/;\n  const match = stdout.match(regex);\n  \n  item.json.extracted_status = match ? match[1] : null;\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        -272
+      ],
+      "id": "ba68dbc7-d2de-4bbd-b54c-920795fb8883",
+      "name": "Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  const stdout = item.json.stdout || \"\";\n  \n  // ค้นหา pattern \"status\": \"value\"\n  const regex = /\"status\":\\s*\"([^\"]+)\"/;\n  const match = stdout.match(regex);\n  \n  item.json.extracted_status = match ? match[1] : null;\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -816,
+        592
+      ],
+      "id": "99496992-7745-47d0-98d9-406a160b750b",
+      "name": "Status1"
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01SZ7HYWEX3FVAEUN2LBB3VQYEVTBIBTAI",
+          "mode": "list",
+          "cachedResultName": "2026_SLC_MasterService_Final",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B026AD997-BA51-4358-BAC3-04ACC280CC08%7D&file=2026_SLC_MasterService_Final.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{2AFB7234-4697-46ED-A9F1-04FD6A203FD2}",
+          "mode": "list",
+          "cachedResultName": "Branch Symbol",
+          "cachedResultUrl": "https://slcits-my.sharepoint.com/personal/burger_ty_slc-group_com/_layouts/15/Doc.aspx?sourcedoc=%7B026AD997-BA51-4358-BAC3-04ACC280CC08%7D&file=2026_SLC_MasterService_Final.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Branch%20Symbol!A1"
+        },
+        "useRange": true,
+        "range": "C1:G55",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        2384,
+        448
+      ],
+      "id": "ed221f7b-13eb-4a8f-b6e1-011a24ff3101",
+      "name": "Branch Symbols",
+      "executeOnce": true,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "mBOjUWAQzhafIofZ",
+          "name": "Microsoft Excel account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. ดึงข้อความทั้งหมดที่ Python พิมพ์ออกมา (stdout)\nconst stdout = $json.stdout;\n\n// 2. ใช้ Regex ค้นหาเฉพาะบรรทัดที่เป็นปีกกา { ... }\nconst jsonMatch = stdout.match(/\\{.*\\}/); \n\nif (jsonMatch) {\n  // 3. แปลงข้อความนั้นให้กลายเป็นตัวแปรของ n8n\n  const data = JSON.parse(jsonMatch[0]);\n  return data; \n}\n\n// กรณีรันแล้วพังหรือไม่เจอ JSON\nreturn { error: \"ไม่พบข้อมูล JSON จาก Python\" };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        -1008
+      ],
+      "id": "d1b9299b-4f26-47ca-9b0c-eeaad521eb15",
+      "name": "สกัด Path2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1232,
+        -1008
+      ],
+      "id": "e4f01514-ee89-446a-9d5f-656d6b7c76e9",
+      "name": "Wait2",
+      "webhookId": "0b87650c-a0b6-44b4-b07f-e7bc4a7f2a7b"
+    },
+    {
+      "parameters": {
+        "content": "## Data scraping on Website",
+        "height": 512,
+        "width": 1248
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1760,
+        -1136
+      ],
+      "typeVersion": 1,
+      "id": "b4041ed1-32f7-43bc-8dd0-87de3964f6e2",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.file_path }}",
+        "options": {
+          "dataPropertyName": "report"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -896,
+        -1008
+      ],
+      "id": "83cbd87b-e557-47d7-b972-fa8473f1bc0d",
+      "name": "Read Files Daily Payment Detail from Disk1"
+    },
+    {
+      "parameters": {
+        "command": "=python \"C:\\Users\\burger.ty\\Downloads\\automate\\bot\\Report\\n8n\\Report_DP_Detail_download - n8n.py\" --start \"{{ $('Loop Over Items1').item.json.start_date }}\" --end \"{{ $('Loop Over Items1').item.json.end_date }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -1680,
+        -992
+      ],
+      "id": "4da27ef0-ea44-4f7c-9f2a-4541eeca7398",
+      "name": "Run Script (Download Daily Payment Detail Report)1",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "77b5243a-3266-4cb6-b53c-529566c8013f",
+              "leftValue": "={{ $json.extracted_status.toLowerCase() }}",
+              "rightValue": "=success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1392,
+        -992
+      ],
+      "id": "7a1970f7-e925-4a9c-a7c4-7b8508f4d914",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7iuyjbUTzy9u4c0g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7iuyjbUTzy9u4c0g",
+          "cachedResultName": "SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        -1008
+      ],
+      "id": "bbbe1b37-142c-46ce-85bf-d0bbdf7960a6",
+      "name": "Call 'SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual'1"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  const stdout = item.json.stdout || \"\";\n  \n  // ค้นหา pattern \"status\": \"value\"\n  const regex = /\"status\":\\s*\"([^\"]+)\"/;\n  const match = stdout.match(regex);\n  \n  item.json.extracted_status = match ? match[1] : null;\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1536,
+        -992
+      ],
+      "id": "0d4c215d-c33b-46d8-9a62-dcfef36842af",
+      "name": "Status2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1920,
+        -1008
+      ],
+      "id": "b91e0563-3f81-4256-ba74-ebe03c559b66",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input Config: ปรับเปลี่ยนวันที่เริ่มต้นและสิ้นสุดตรงนี้\nconst globalStart = '2024-01-01';\nconst globalEnd = '2024-12-31'; // ตัวอย่างช่วงยาวๆ\nconst intervalDays = 14; \n\nconst results = [];\nlet currentStart = new Date(globalStart);\nconst finalEnd = new Date(globalEnd);\n\nwhile (currentStart <= finalEnd) {\n    let currentEnd = new Date(currentStart);\n    // บวกไป 13 วัน เพื่อให้รวมวันเริ่มต้นเป็น 14 วันพอดี\n    currentEnd.setDate(currentStart.getDate() + (intervalDays - 1));\n\n    // Cap ไม่ให้เกินวันที่สิ้นสุดที่กำหนดไว้\n    if (currentEnd > finalEnd) {\n        currentEnd = new Date(finalEnd);\n    }\n\n    results.push({\n        json: {\n            start_date: currentStart.toISOString().split('T')[0],\n            end_date: currentEnd.toISOString().split('T')[0]\n        }\n    });\n\n    // เลื่อนวันเริ่มของรอบถัดไปไปอีก 1 วันจากวันสิ้นสุดรอบปัจจุบัน\n    currentStart = new Date(currentEnd);\n    currentStart.setDate(currentStart.getDate() + 1);\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2128,
+        -1008
+      ],
+      "id": "753f318d-267d-4e86-886c-6fe8f0098b81",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "content": "# Debg Miss Service",
+        "height": 80,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2224,
+        -1120
+      ],
+      "typeVersion": 1,
+      "id": "4399e54a-5e32-4a22-9dfb-5282993cf1f6",
+      "name": "Sticky Note13"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Don't Half Bill?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Payment Detail": {
+      "main": [
+        [
+          {
+            "node": "starts with PI ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaned Branch Sale": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Original": {
+      "main": [
+        [
+          {
+            "node": "Append Data2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "starts with PI ?": {
+      "main": [
+        [
+          {
+            "node": "Set Template Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Template Data": {
+      "main": [
+        [
+          {
+            "node": "Append Data3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Template Data1": {
+      "main": [
+        [
+          {
+            "node": "Append Data3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Don't Half Bill?": {
+      "main": [
+        [
+          {
+            "node": "Original",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format & Calculate Ratio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Data2": {
+      "main": [
+        [
+          {
+            "node": "Set Template Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Data3": {
+      "main": [
+        [
+          {
+            "node": "Set Template Data2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Template Data2": {
+      "main": [
+        [
+          {
+            "node": "Branch Symbols",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SLC - Sub - Branch Sale": {
+      "main": [
+        [
+          {
+            "node": "Cleaned Branch Sale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "สกัด Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "สกัด Path1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "สกัด Path1": {
+      "main": [
+        [
+          {
+            "node": "Read Files Branch Sale Report from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "สกัด Path": {
+      "main": [
+        [
+          {
+            "node": "Read Files Daily Payment Detail from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        []
+      ]
+    },
+    "Read Files Daily Payment Detail from Disk": {
+      "main": [
+        [
+          {
+            "node": "Call 'SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Files Branch Sale Report from Disk": {
+      "main": [
+        [
+          {
+            "node": "Call 'SLC - Sub - Branch Sale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Set Template Data3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Template Data3": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Script (Download Branch Sale Report)": {
+      "main": [
+        [
+          {
+            "node": "Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Script (Download Daily Payment Detail Report)": {
+      "main": [
+        [
+          {
+            "node": "Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Script (Download Daily Payment Detail Report)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual'": {
+      "main": [
+        [
+          {
+            "node": "Daily Payment Detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Run Script (Download Daily Payment Detail Report)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run Script (Download Branch Sale Report)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format & Calculate Ratio": {
+      "main": [
+        [
+          {
+            "node": "Append Data2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Script (Download Branch Sale Report)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Branch Symbols": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "สกัด Path2": {
+      "main": [
+        [
+          {
+            "node": "Read Files Daily Payment Detail from Disk1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "สกัด Path2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Files Daily Payment Detail from Disk1": {
+      "main": [
+        [
+          {
+            "node": "Call 'SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Script (Download Daily Payment Detail Report)1": {
+      "main": [
+        [
+          {
+            "node": "Status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Script (Download Daily Payment Detail Report)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status2": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Run Script (Download Daily Payment Detail Report)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SLC - Sub - Clean Daily Payment Detail [Half Automate] - Manual'1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Bangkok",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "b0b7636d-e1bd-4249-9a1d-12c387e03cf6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdd7d60d2b9aa975551a065608386a12823332afa44fa8692e3b6437b2496071"
+  },
+  "id": "44xvelvmIpbBVMxr",
+  "tags": [
+    {
+      "updatedAt": "2026-04-03T06:42:01.995Z",
+      "createdAt": "2026-04-03T06:42:01.995Z",
+      "id": "9UXHjmfkwgXbfuJH",
+      "name": "Automate"
+    },
+    {
+      "updatedAt": "2025-12-25T07:31:48.634Z",
+      "createdAt": "2025-12-25T07:31:48.634Z",
+      "id": "xHq4OnyWRB5t6FeB",
+      "name": "Use"
+    }
+  ]
+}
