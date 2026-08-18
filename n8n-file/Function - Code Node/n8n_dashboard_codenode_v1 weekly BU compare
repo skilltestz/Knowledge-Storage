@@ -1,0 +1,1028 @@
+// ===================================================================
+// n8n Code Node — Sales Dashboard WEEKLY BU COMPARE (email HTML, Outlook-safe)
+// V1 — forked from "n8n_dashboard_codenode_v5 monthly compare.js": same
+// aggregation/render engine (period-agnostic — it just sums whatever cur/prev
+// rows it's handed), swapped the period-split from SLC month-cycle (21-20) to
+// a plain 7-vs-7 week compare, auto-detected from the data (same approach as
+// the Lumie weekly dashboard): the LATEST 7 distinct Receipt Date values = cur
+// (this week), the 7 distinct dates right before those = prev (last week).
+// Feed it 14 days of merged rows in one batch (e.g. 03/08-16/08) and it
+// self-scopes to cur 10/08-16/08 vs prev 03/08-09/08 — no "Previous Week" node.
+//
+// Content is arranged to match the depth of the `bu-revenue-pptx` slide deck
+// (Category/Group breakdown, Top Groups, Branch, Branch x Category, new-vs-old
+// customers + what each segment buys, takeaways) but finishes INSIDE the email
+// itself — nothing is held back for a "see attached PDF" teaser. The SAME html
+// also becomes the PDF attachment (Chromium/Gotenberg print of this html) —
+// the @media print block below is the only PDF-specific concern; there is no
+// second template.
+//
+// Input : merged detail rows (item.json), spanning 14 days (2 week windows).
+// Output: one item per email — Overview (all BU) + one per BU (Clinic /
+// Hospital / Srene / Hair Clinique / Others):
+//   { json: { key, bu, recipientGroup, subject, preheader, html } }
+//   recipientGroup: 'executive' (Overview) | 'brand_manager' (per-BU) — route
+//   the Switch node on this (or on .bu, same as v5) to the right mailbox.
+// Layout: table-based + inline CSS only (Outlook / Apple Mail safe), fluid
+// hybrid width so it also shrinks to fit phone/tablet viewports.
+// ===================================================================
+
+// ---------- CONFIG (edit me) ----------
+const SALES_BUS = ['Clinic', 'Hospital', 'Srene', 'Hair Clinique', 'Others']; // Amount แยกต่างหาก
+// back-office buckets ที่ไม่ใช่สาขาจริง → เปลี่ยนป้ายกันเข้าใจผิด
+const BRANCH_RELABEL = {
+  'Sales Admin': 'ส่วนกลาง (Sales Admin)',
+  'No Branch': 'ไม่ระบุสาขา',
+  'สำนักงานใหญ่': 'สำนักงานใหญ่ (HQ)',
+};
+const BU_COLOR = {
+  'Clinic': '#2563eb', 'Hospital': '#0891b2', 'Srene': '#7c3aed',
+  'Hair Clinique': '#db2777', 'Others': '#64748b', 'Amount': '#b45309', 'Overall': '#0f2c4d',
+};
+// customer-type split colors, shared across every BU + Overall email
+const CUST_TYPE_COLOR = { 'ลูกค้าเก่า': '#0891b2', 'ลูกค้าใหม่': '#16a34a' };
+const CUST_TYPE_ORDER = ['ลูกค้าเก่า', 'ลูกค้าใหม่'];
+const INK = '#0f2937', MUTE = '#6b7280', LINE = '#e5e7eb', BG = '#f4f6f9';
+const GOOD = '#16a34a', WARN = '#d97706', COOL = '#0ea5e9';
+
+// ---------- helpers ----------
+const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const money = (n) => Math.round(n).toLocaleString('en-US');
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const barW = (a, b) => (b > 0 ? Math.max(2, Math.round((a / b) * 100)) : 0); // visual width only
+// honest percentage label (no fabricated floor)
+function pctText(a, b) {
+  if (b <= 0) return '0%';
+  const r = (a / b) * 100;
+  if (r > 0 && r < 1) return '<1%';
+  if (r < 10) return r.toFixed(1) + '%';
+  if (r > 99 && r < 100) return r.toFixed(1) + '%'; // don't round 99.9 up to 100
+  return Math.round(r) + '%';
+}
+// signed % change, no chip markup — for narrative text
+function chg(cur, prev) {
+  if (prev == null || prev === 0) return null;
+  return Math.round(((cur - prev) / prev) * 100);
+}
+// week-over-week chip.
+// prev === 0 is NOT "+100%": you can't divide by a zero base, so growth is
+// undefined/infinite, not a doubling. Flag it as a fresh revenue source this
+// period with an explicit green badge ("เริ่มขายรอบนี้" = started selling this
+// period) instead of a misleading number. cur <= 0 (zero both periods) => no chip.
+function wow(cur, prev) {
+  if (prev == null) return '';
+  if (prev === 0) {
+    if (!(cur > 0)) return '';
+    return `<span style="display:inline-block;margin-left:5px;padding:1px 7px;border-radius:10px;background:${GOOD};color:#fff;font:700 9px/1.7 Arial,sans-serif;letter-spacing:.2px;vertical-align:middle;white-space:nowrap;">เริ่มขายรอบนี้</span>`;
+  }
+  const d = ((cur - prev) / prev) * 100;
+  const up = d >= 0;
+  const c = up ? GOOD : '#dc2626';
+  return `<span style="font:600 11px Arial,sans-serif;color:${c};white-space:nowrap;"> ${up ? '▲' : '▼'}${Math.abs(d).toFixed(0)}%</span>`;
+}
+function bar(value, max, color) {
+  const w = barW(value, max);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background:#eef2f6;border-radius:4px;" bgcolor="#eef2f6"><tr>`
+    + `<td height="6" width="${w}%" bgcolor="${color}" style="background:${color};border-radius:4px;font-size:0;line-height:0;">&nbsp;</td>`
+    + (w < 100 ? `<td height="6" style="font-size:0;line-height:0;">&nbsp;</td>` : '')
+    + `</tr></table>`;
+}
+// rank badge for Top-10 lists: gold/silver/bronze for 1-3, plain chip for 4-10.
+// Silver picked deliberately darker than the row background so it doesn't wash out.
+const RANK_COLOR = { 0: '#d4af37', 1: '#8a94a3', 2: '#b5651d' };
+function rankBadge(i) {
+  const bg = RANK_COLOR[i] || '#eef2f6';
+  const fg = i <= 2 ? '#ffffff' : MUTE;
+  return `<span style="display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:${bg};color:${fg};font:700 10px/18px Arial,sans-serif;margin-right:7px;">${i + 1}</span>`;
+}
+// rank-change indicator for Top-10 lists (branches): compares this period's
+// rank to the SAME entity's rank last period. prevRank is null when there's
+// no previous data at all (suppress) or undefined/>10 when the entity wasn't
+// in the top 10 (or didn't sell) last period — both read as "NEW" entrant.
+function rankChangeBadge(curRank, prevRank) {
+  if (prevRank == null || prevRank > 10) {
+    // if we know the real previous rank (just outside top 10), show how far it climbed
+    const delta = prevRank != null ? prevRank - curRank : null;
+    return `<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;background:${WARN};color:#fff;font:700 9px/1.6 Arial,sans-serif;letter-spacing:.3px;vertical-align:middle;white-space:nowrap;">NEW${delta != null ? ` +${delta}` : ''}</span>`;
+  }
+  if (prevRank === curRank) {
+    return `<span style="color:${MUTE};font:700 11px Arial,sans-serif;margin-left:6px;">=</span>`;
+  }
+  const delta = Math.abs(prevRank - curRank);
+  const up = prevRank > curRank; // lower rank number = better, so a bigger old number means it climbed
+  const color = up ? GOOD : '#dc2626';
+  return `<span style="color:${color};font:700 11px Arial,sans-serif;margin-left:6px;white-space:nowrap;">${up ? '▲' : '▼'}${delta}</span>`;
+}
+
+// parse Receipt Date -> ISO (DD/MM/YYYY string or Excel serial). Shared by
+// aggregate() (min/max period label) and the wrapper's cur/prev 7+7 split.
+function rowDateISO(r) {
+  const d = String(r['Receipt Date'] || '').trim();
+  const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if (/^\d+(\.\d+)?$/.test(d)) return new Date(Date.UTC(1899, 11, 30) + Math.floor(parseFloat(d)) * 86400000).toISOString().slice(0, 10);
+  return null;
+}
+
+// ---------- aggregation ----------
+function aggregate(rows) {
+  const g = {};
+  const ensure = (bu) => (g[bu] = g[bu] || {
+    bu, total: 0, cash: 0, deposit: 0, receipts: new Set(), customers: new Set(), contracts: new Set(),
+    cat: {}, branch: {}, pkg: {}, custType: {},
+  });
+  let minD = null, maxD = null;
+  for (const r of rows) {
+    const bu = (r['BU'] || 'Others').trim();
+    const a = ensure(bu);
+    // ลูกค้าเก่า/ใหม่ flag comes straight from the source data, not derived —
+    // needed both by the branch new-share chip and the custType block below.
+    const ct = (r['New/Old'] || '—').trim();
+    const cash = num(r['Payment Cash2']), dep = num(r['Payment Deposit2']), tot = num(r['Payment Amount2']);
+    a.cash += cash; a.deposit += dep; a.total += tot;
+    if (r['Receipt ID']) a.receipts.add(r['Receipt ID']);
+    if (r['CustomerID']) a.customers.add(r['CustomerID']);
+    if (r['Contract ID']) a.contracts.add(r['Contract ID']);
+
+    const iso = rowDateISO(r);
+    if (iso) { if (!minD || iso < minD) minD = iso; if (!maxD || iso > maxD) maxD = iso; }
+
+    const cat = (r['Category'] || '—').trim();
+    const sub = ((bu === 'Srene' ? r['Type'] : r['Group']) || '—').trim();
+    const c = a.cat[cat] = a.cat[cat] || { total: 0, cash: 0, deposit: 0, sub: {} };
+    c.total += tot; c.cash += cash; c.deposit += dep;
+    const sv = c.sub[sub] = c.sub[sub] || { total: 0, cash: 0, deposit: 0 };
+    sv.total += tot; sv.cash += cash; sv.deposit += dep;
+
+    const br = (r['Branch Name'] || '—').trim();
+    const b = a.branch[br] = a.branch[br] || { total: 0, cash: 0, deposit: 0, newTotal: 0 };
+    b.total += tot; b.cash += cash; b.deposit += dep;
+    if (ct === 'ลูกค้าใหม่') b.newTotal += tot;
+
+    const pid = r['Package ID'];
+    if (pid) {
+      const p = a.pkg[pid] = a.pkg[pid] || { total: 0, cash: 0, deposit: 0, catTotals: {}, catOrder: [], lines: [] };
+      // a Package can bundle Services from different Categories — attribute the
+      // whole package to whichever Category carries the most Payment Total revenue
+      // within it; a tie goes to whichever Category appeared first in the data.
+      if (!(cat in p.catTotals)) { p.catTotals[cat] = 0; p.catOrder.push(cat); }
+      p.catTotals[cat] += tot;
+      p.total += tot; p.cash += cash; p.deposit += dep;
+      p.lines.push({ receiptId: r['Receipt ID'] || '', quantity: num(r['Quantity']), cat });
+    }
+
+    // ลูกค้าเก่า/ใหม่ split + which Group (Type for Srene — same convention as
+    // `sub` above/categoryTable) each type buys most, for the
+    // Top-10-by-customer-type + treemap views.
+    const ctO = a.custType[ct] = a.custType[ct] || { total: 0, cash: 0, deposit: 0, customers: new Set(), service: {} };
+    ctO.total += tot; ctO.cash += cash; ctO.deposit += dep;
+    if (r['CustomerID']) ctO.customers.add(r['CustomerID']);
+    const svc = ctO.service[sub] = ctO.service[sub] || { total: 0, cash: 0, deposit: 0, customers: new Set() };
+    svc.total += tot; svc.cash += cash; svc.deposit += dep;
+    if (r['CustomerID']) svc.customers.add(r['CustomerID']);
+  }
+  return { g, period: { minD, maxD } };
+}
+// pick the Category with the highest revenue share inside a Package; strict
+// "greater than" means the first-seen Category wins ties (per catOrder).
+function pkgCategory(p) {
+  let best = null, bestTotal = -1;
+  for (const c of p.catOrder) {
+    if (p.catTotals[c] > bestTotal) { bestTotal = p.catTotals[c]; best = c; }
+  }
+  return best || '—';
+}
+// จำนวน Package ที่ขายได้จริง — เทียบเท่า DAX
+// SUMX(SUMMARIZE(rawdata, ReceiptID, PackageID, Quantity), Quantity)
+// นับ Quantity ต่อ (Receipt, Quantity) ที่ไม่ซ้ำ (กัน 1 บิลซื้อ Qty 2,3,4 นับผิด)
+// และนับเฉพาะฝั่ง Category ที่ชนะ (pkgCategory) เท่านั้น — ถ้า 1 Package มี 2
+// Service คนละ Category (เช่น Skin Tightening + Rejuvenate) ไม่ให้นับซ้ำ 2 รอบ
+function pkgQty(p) {
+  const winner = pkgCategory(p);
+  const seen = new Set();
+  let qty = 0;
+  for (const line of p.lines) {
+    if (line.cat !== winner) continue;
+    const key = line.receiptId + '||' + line.quantity;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    qty += line.quantity;
+  }
+  return qty;
+}
+
+// merge a per-BU custType map ({ct: {total,cash,deposit,customers,service}})
+// into an accumulator map — used to build the Overall email's cross-BU
+// customer-type split from each BU's already-aggregated custType data.
+function mergeCustType(acc, custType) {
+  for (const [ct, v] of Object.entries(custType)) {
+    const m = acc[ct] = acc[ct] || { total: 0, cash: 0, deposit: 0, customers: new Set(), service: {} };
+    m.total += v.total; m.cash += v.cash; m.deposit += v.deposit;
+    v.customers.forEach((c) => m.customers.add(c));
+    for (const [name, sv] of Object.entries(v.service)) {
+      const s = m.service[name] = m.service[name] || { total: 0, cash: 0, deposit: 0, customers: new Set() };
+      s.total += sv.total; s.cash += sv.cash; s.deposit += sv.deposit;
+      sv.customers.forEach((c) => s.customers.add(c));
+    }
+  }
+  return acc;
+}
+
+// ---------- render pieces ----------
+function fmtDate(iso) { if (!iso) return '—'; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+
+// Compact period label, driven purely by the data's own min/max Receipt Date
+// (no upstream node reference, no hardcoding):
+//   same year+month   -> "06 - 12/07/2026"
+//   same year, diff mo -> "28/06 - 12/07/2026"
+//   different year     -> "28/06/2025 - 12/07/2026"
+function fmtPeriod(minD, maxD) {
+  if (!minD || !maxD) return '—';
+  const [ys, ms, ds] = minD.split('-');
+  const [ye, me, de] = maxD.split('-');
+  if (ys === ye && ms === me) return `${ds} - ${de}/${me}/${ye}`;
+  if (ys === ye) return `${ds}/${ms} - ${de}/${me}/${ye}`;
+  return `${ds}/${ms}/${ys} - ${de}/${me}/${ye}`;
+}
+
+function kpiRow(a, color, prev) {
+  const cust = a.customers ? a.customers.size : 0;
+  const contractN = a.contracts ? a.contracts.size : 0;
+  const perCust = cust > 0 ? a.total / cust : 0;
+  const custSub = 'เฉลี่ย ฿' + money(perCust) + '/คน';
+  const tile = (label, val, sub, accent, chip) => `
+    <td width="50%" valign="top" class="os-tile" style="padding:5px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;" bgcolor="#ffffff">
+        <tr><td style="padding:12px 14px;border-top:3px solid ${accent};border-radius:10px 10px 0 0;">
+          <div style="font:600 10px/1 Arial,sans-serif;color:${MUTE};letter-spacing:.3px;text-transform:uppercase;">${label}</div>
+          <div style="font:700 17px/1.25 Arial,sans-serif;color:${INK};padding-top:6px;">${val}${chip || ''}</div>
+          <div style="font:400 11px/1.4 Arial,sans-serif;color:${MUTE};padding-top:3px;">${sub}</div>
+        </td></tr>
+      </table>
+    </td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 -5px;">
+    <tr>
+      ${tile('ยอดรวม Total', '฿' + money(a.total), contractN + ' สัญญา', color, wow(a.total, prev && prev.total))}
+      ${tile('เงินสด Cash', '฿' + money(a.cash), pctText(a.cash, a.total) + ' ของยอด', GOOD, wow(a.cash, prev && prev.cash))}
+    </tr>
+    <tr>
+      ${tile('มัดจำ Deposit', '฿' + money(a.deposit), pctText(a.deposit, a.total) + ' ของยอด', WARN, wow(a.deposit, prev && prev.deposit))}
+      ${tile('ลูกค้า Customers', money(cust) + ' คน', custSub, COOL, wow(cust, prev && prev.customers && prev.customers.size))}
+    </tr>
+  </table>`;
+}
+
+function legend() {
+  return `<div style="font:400 11px/1.5 Arial,sans-serif;color:${MUTE};padding:10px 2px 0;">Cash = เงินสด/บัตร/โอน · Deposit = ตัดจากวงเงินมัดจำ · ทุกยอดเป็น ratio-adjusted (หารบิลแล้ว)</div>`;
+}
+function sectionTitle(t) { return `<div style="font:700 14px/1.2 Arial,sans-serif;color:${INK};padding:26px 0 10px;">${t}</div>`; }
+
+// narrative takeaway — the "where do I act" lines a leader reads first.
+// Returns an array of lines (one bullet per line) instead of one joined
+// string — each fact gets its own row in insightBox() so it's scannable.
+function insightLines(a, prev) {
+  const lines = [];
+  const tc = chg(a.total, prev && prev.total);
+  lines.push(`ยอด ฿${money(a.total)}${tc != null ? ` ${tc >= 0 ? '▲' : '▼'}${Math.abs(tc)}%` : ''}`);
+  const cust = a.customers.size;
+  let cc = null, pc = null;
+  if (prev && prev.customers) {
+    cc = chg(cust, prev.customers.size);
+    pc = chg(cust ? a.total / cust : 0, prev.customers.size ? prev.total / prev.customers.size : 0);
+    if (cc != null) lines.push(`ลูกค้า ${cc >= 0 ? '▲' : '▼'}${Math.abs(cc)}%`);
+    if (pc != null) lines.push(`ยอด/คน ${pc >= 0 ? '▲' : '▼'}${Math.abs(pc)}%`);
+  }
+  const cats = Object.entries(a.cat).filter(([, c]) => c.total > 0).sort((x, y) => y[1].total - x[1].total);
+  if (cats.length) lines.push(`เด่น: ${cats[0][0]}`);
+  // ลูกค้าใหม่ share of this period's revenue — surfaces new-customer traction
+  // right in the headline takeaway, not just buried in the chart below.
+  if (a.custType && a.custType['ลูกค้าใหม่'] && a.total > 0) {
+    lines.push(`ลูกค้าใหม่ ${pctText(a.custType['ลูกค้าใหม่'].total, a.total)} ของยอด`);
+  }
+  // top mover by WoW (biggest absolute swing) — momentum, not size
+  let moverLine = '';
+  if (prev && prev.cat) {
+    let best = null;
+    for (const [c, cv] of Object.entries(a.cat)) {
+      const pv = (prev.cat[c] && prev.cat[c].total) || 0;
+      const d = cv.total - pv;
+      if (best == null || Math.abs(d) > Math.abs(best.d)) best = { c, d, pv, now: cv.total };
+    }
+    if (best && Math.abs(best.d) > 0) {
+      const g = best.pv > 0 ? Math.round((best.d / best.pv) * 100) : null;
+      moverLine = `ขยับแรง: ${best.c} ${best.d >= 0 ? '▲' : '▼'}${g != null ? Math.abs(g) + '%' : '฿' + money(Math.abs(best.d))}`;
+    }
+  }
+  // Deposit = paid by drawing down a balance the customer topped up earlier —
+  // a payment-method split, not a revenue-recognition timing issue (the service
+  // itself is already delivered/recognized; only the payment source is deposit).
+  const depP = a.total ? (a.deposit / a.total) * 100 : 0;
+  // prescriptive action clause (first matching rule) — appended to the mover
+  // line (or its own line if there's no mover) so the "so what" reads right
+  // after the "what moved"
+  let act = '';
+  if (tc != null && tc <= -10) act = 'ยอดตก — เร่งตรวจสาขา/แคมเปญกระตุ้น';
+  else if (cc != null && cc <= -5 && pc != null && pc >= 10) act = 'ตั๋วใหญ่ขึ้นแต่ลูกค้าหด — เร่งหาลูกค้าใหม่กันฐานหาย';
+  else if (cc != null && cc >= 5 && pc != null && pc <= -5) act = 'ลูกค้าเพิ่มแต่ตั๋วเล็กลง — ดัน upsell/แพ็กใหญ่';
+  else if (tc != null && tc >= 10) act = 'โตดี — รักษาโมเมนตัม';
+  if (moverLine || act) lines.push(act ? (moverLine ? `${moverLine}  →  ${act}` : act) : moverLine);
+  if (depP >= 50) lines.push(`${Math.round(depP)}% ชำระผ่านมัดจำที่จ่ายไว้ก่อนหน้า`);
+  // 2-week sample caveat — same lesson as the Lumie weekly dashboard (P-010):
+  // a single week's swing on a low-frequency-purchase business can look like a
+  // trend when it's really just a small-baseline wobble. Say so, don't hide it.
+  lines.push('ตัวเลขเทียบ 1 สัปดาห์ต่อ 1 สัปดาห์ — ใช้ดู momentum คร่าวๆ ยังไม่ใช่ baseline ระยะยาว');
+  return lines;
+}
+function insightBox(color, lines) {
+  const body = lines.map((l) => `<div style="font:600 13px/1.55 Arial,sans-serif;color:${INK};padding-top:3px;">${esc(l)}</div>`).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:14px;">
+    <tr><td style="background:#f8fafc;border:1px solid ${LINE};border-left:4px solid ${color};border-radius:8px;padding:12px 15px;" bgcolor="#f8fafc">
+      <span style="font:700 11px/1.4 Arial,sans-serif;color:${color};text-transform:uppercase;letter-spacing:.4px;">สรุปสัปดาห์นี้</span>
+      ${body}
+    </td></tr>
+  </table>`;
+}
+
+// "ใหม่ X%" chip on branch rows — share of the branch's revenue that came from
+// ลูกค้าใหม่, so acquisition-strong branches stand out at a glance.
+function newShareChip(newTotal, total) {
+  if (!(total > 0)) return '';
+  return `<span style="font:600 10px/1.4 Arial,sans-serif;color:${CUST_TYPE_COLOR['ลูกค้าใหม่']};white-space:nowrap;margin-left:6px;">ลูกค้าใหม่ ${pctText(newTotal || 0, total)}</span>`;
+}
+
+// header cell for the Cash/Deposit/รวม column trio, shared by all 3 breakdown tables
+function moneyColHead(label) {
+  return `<td align="right" style="padding:8px 10px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;">${label}</td>`;
+}
+// Cash/Deposit/รวม value trio — each row's own total is the % denominator, so
+// the split always reads as "of this row", not of some larger group.
+function moneyCols(cash, deposit, total) {
+  return `
+      <td align="right" valign="top" style="padding:9px 8px;border-bottom:1px solid ${LINE};white-space:nowrap;">
+        <div style="font:600 12px/1.3 Arial,sans-serif;color:${GOOD};font-variant-numeric:tabular-nums;">฿${money(cash)}</div>
+        <div style="font:400 10px/1.3 Arial,sans-serif;color:${MUTE};">${pctText(cash, total)}</div>
+      </td>
+      <td align="right" valign="top" style="padding:9px 8px;border-bottom:1px solid ${LINE};white-space:nowrap;">
+        <div style="font:600 12px/1.3 Arial,sans-serif;color:${WARN};font-variant-numeric:tabular-nums;">฿${money(deposit)}</div>
+        <div style="font:400 10px/1.3 Arial,sans-serif;color:${MUTE};">${pctText(deposit, total)}</div>
+      </td>
+      <td align="right" valign="top" style="padding:9px 12px;border-bottom:1px solid ${LINE};white-space:nowrap;">
+        <div style="font:700 13px/1.3 Arial,sans-serif;color:${INK};font-variant-numeric:tabular-nums;">฿${money(total)}</div>
+      </td>`;
+}
+
+function branchTable(a, color, prevA) {
+  const all = Object.entries(a.branch).sort((x, y) => y[1].total - x[1].total);
+  const rows = all.slice(0, 10);
+  const rest = all.length - rows.length;
+  const max = rows.length ? rows[0][1].total : 0;
+  let prevRanks = null;
+  if (prevA) {
+    prevRanks = {};
+    Object.entries(prevA.branch).sort((x, y) => y[1].total - x[1].total).forEach(([name], idx) => { prevRanks[name] = idx + 1; });
+  }
+  const body = rows.map(([name, b], i) => {
+    const chip = prevRanks ? rankChangeBadge(i + 1, prevRanks[name]) : '';
+    return `
+    <tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td valign="top" style="padding:9px 12px;border-bottom:1px solid ${LINE};">
+        <div style="font:400 13px/1.3 Arial,sans-serif;color:${INK};">${rankBadge(i)}${esc(BRANCH_RELABEL[name] || name)}${chip}${newShareChip(b.newTotal, b.total)}</div>
+        <div style="padding-top:5px;">${bar(b.total, max, color)}</div>
+      </td>${moneyCols(b.cash, b.deposit, b.total)}
+    </tr>`;
+  }).join('');
+  const foot = rest > 0 ? `<tr><td colspan="4" style="padding:8px 12px;font:400 11px/1.3 Arial,sans-serif;color:${MUTE};background:${BG};" bgcolor="${BG}">+ อีก ${rest} สาขา · ฿${money(all.slice(10).reduce((s, x) => s + x[1].total, 0))}</td></tr>` : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+    <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">สาขา (Top 10)</td>${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('ยอดขายรวม')}</tr>
+    ${body}${foot}
+  </table>`;
+}
+
+// clean card per category; honest %; zero-suppress; trim long tail
+// prevA (optional): same-shape aggregate for the prior period — when given,
+// each Category and its Group/Type rows show a wow() growth chip vs prevA.
+function categoryTable(a, subLabel, prevA) {
+  let cats = Object.entries(a.cat).filter(([, c]) => c.total > 0).sort((x, y) => y[1].total - x[1].total);
+  const grand = a.total || cats.reduce((s, c) => s + c[1].total, 0);
+  const TOPN = 6;
+  const tail = cats.slice(TOPN);
+  cats = cats.slice(0, TOPN);
+  const max = cats.length ? cats[0][1].total : 0;
+  const color = BU_COLOR[a.bu] || '#2563eb';
+  let html = cats.map(([cat, c], ci) => {
+    const prevCat = prevA ? (prevA.cat[cat] || null) : null;
+    const catGrowth = prevA ? wow(c.total, (prevCat && prevCat.total) || 0) : '';
+    const subsAll = Object.entries(c.sub).filter(([, v]) => v.total > 0).sort((x, y) => y[1].total - x[1].total);
+    const subs = subsAll.slice(0, 10);
+    const restSlice = subsAll.slice(10);
+    const restV = {
+      total: restSlice.reduce((s, x) => s + x[1].total, 0),
+      cash: restSlice.reduce((s, x) => s + x[1].cash, 0),
+      deposit: restSlice.reduce((s, x) => s + x[1].deposit, 0),
+    };
+    const subRows = subs.map(([s, v], si) => {
+      const subGrowth = prevA ? wow(v.total, (prevCat && prevCat.sub[s] && prevCat.sub[s].total) || 0) : '';
+      return `
+      <tr>
+        <td style="padding:6px 12px 6px 16px;font:400 12px/1.35 Arial,sans-serif;color:#475569;">${rankBadge(si)}${esc(s)}${subGrowth}</td>${moneyCols(v.cash, v.deposit, v.total)}
+      </tr>`;
+    }).join('')
+      + (restV.total > 0 ? `<tr><td style="padding:6px 12px 6px 16px;font:400 12px/1.35 Arial,sans-serif;color:${MUTE};">อื่นๆ (${subsAll.length - 10})</td>${moneyCols(restV.cash, restV.deposit, restV.total)}</tr>` : '');
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;margin-bottom:10px;" bgcolor="#ffffff">
+      <tr><td style="padding:12px 16px 0;" colspan="4">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td style="font:700 14px/1.25 Arial,sans-serif;color:${INK};"><span style="display:inline-block;width:9px;height:9px;background:${color};border-radius:2px;margin-right:7px;">&nbsp;</span>${ci + 1}. ${esc(cat)}</td>
+          <td align="right" style="font:700 15px/1.25 Arial,sans-serif;color:${INK};white-space:nowrap;font-variant-numeric:tabular-nums;">฿${money(c.total)}${catGrowth}<span style="font:400 11px Arial,sans-serif;color:${MUTE};"> · ${pctText(c.total, grand)}</span></td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:9px 16px 12px;" colspan="4">${bar(c.total, max, color)}</td></tr>
+      <tr><td style="padding:0 0 6px;border-top:1px solid ${LINE};" colspan="4">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td style="padding:8px 12px 2px 16px;font:600 10px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">${esc(subLabel)}</td>
+            ${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('รวม')}
+          </tr>
+          ${subRows}
+        </table>
+      </td></tr>
+    </table>`;
+  }).join('');
+  if (tail.length) {
+    const tv = tail.reduce((s, x) => s + x[1].total, 0);
+    html += `<div style="font:400 12px/1.4 Arial,sans-serif;color:${MUTE};padding:2px 2px 0;">+ อีก ${tail.length} หมวด · ฿${money(tv)} (${pctText(tv, grand)})</div>`;
+  }
+  return html;
+}
+
+// Top packages RANKED BY REVENUE, keyed by Package ID (no Service name)
+function packageTable(a) {
+  const pks = Object.entries(a.pkg).sort((x, y) => y[1].total - x[1].total).slice(0, 10);
+  if (!pks.length) return '';
+  const body = pks.map(([pid, p], i) => {
+    return `<tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td valign="top" style="padding:9px 10px;border-bottom:1px solid ${LINE};">
+        <div style="font:600 12px/1.35 Arial,sans-serif;color:${INK};">${rankBadge(i)}${esc(pid)}</div>
+        <div style="font:400 10px/1.3 Arial,sans-serif;color:${MUTE};padding-left:25px;">${esc(pkgCategory(p))} · ${pkgQty(p)} แพ็ค</div>
+      </td>${moneyCols(p.cash, p.deposit, p.total)}
+    </tr>`;
+  }).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+    <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">Package ขายดี (เรียงตามยอด)</td>${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('ยอดขายรวม')}</tr>
+    ${body}
+  </table>`;
+}
+
+// ลูกค้าเก่า/ใหม่ revenue split — table-based two-color stacked bar (no
+// external image dependency, unlike buDonutChart) so it stays lightweight
+// and renders identically even when the client blocks remote images.
+// custType: the aggregate's `.custType` map ({ 'ลูกค้าเก่า': {...}, ... })
+// prevCustType (optional): same-shape map from the prior period, for WoW chips
+function custTypeSplit(custType, prevCustType) {
+  const types = CUST_TYPE_ORDER.filter((t) => custType[t] && custType[t].total > 0);
+  if (!types.length) return '';
+  const grand = types.reduce((s, t) => s + custType[t].total, 0);
+  if (!grand) return '';
+  const segs = types.map((t) => {
+    const w = barW(custType[t].total, grand);
+    return `<td height="10" width="${w}%" bgcolor="${CUST_TYPE_COLOR[t]}" style="background:${CUST_TYPE_COLOR[t]};font-size:0;line-height:0;">&nbsp;</td>`;
+  }).join('');
+  const barHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-radius:5px;overflow:hidden;"><tr>${segs}</tr></table>`;
+  const legendCells = types.map((t) => {
+    const v = custType[t];
+    const chip = prevCustType ? wow(v.total, (prevCustType[t] && prevCustType[t].total) || 0) : '';
+    // ARPU per customer type — the "ตั๋วเฉลี่ยลูกค้าใหม่ vs เก่า" comparison,
+    // with its own WoW chip computed on the per-head value (not the total)
+    const arpu = v.customers.size ? v.total / v.customers.size : 0;
+    const pv = prevCustType && prevCustType[t];
+    const prevArpu = (pv && pv.customers && pv.customers.size) ? pv.total / pv.customers.size : null;
+    const arpuChip = prevArpu != null ? wow(arpu, prevArpu) : '';
+    return `<td width="50%" valign="top" class="os-tile" style="padding:10px 8px 2px;">
+      <div style="font:600 11px/1 Arial,sans-serif;color:${MUTE};"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${CUST_TYPE_COLOR[t]};margin-right:5px;"></span>${esc(t)}</div>
+      <div style="font:700 15px/1.3 Arial,sans-serif;color:${INK};padding-top:3px;">฿${money(v.total)}${chip} <span style="font:400 11px Arial,sans-serif;color:${MUTE};">(${pctText(v.total, grand)})</span></div>
+      <div style="font:400 11px/1.3 Arial,sans-serif;color:${MUTE};">${v.customers.size} คน · เฉลี่ย ฿${money(arpu)}/คน${arpuChip}</div>
+    </td>`;
+  }).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;" bgcolor="#ffffff">
+    <tr><td style="padding:14px 14px 0;">${barHtml}</td></tr>
+    <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${legendCells}</tr></table></td></tr>
+    <tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
+  </table>`;
+}
+
+// Top 10 Group (Type for Srene — same key as categoryTable's subLabel) ที่
+// ลูกค้ากลุ่ม ct (เก่า/ใหม่) ซื้อมากที่สุด
+// custType: the aggregate's `.custType` map; ct: 'ลูกค้าเก่า' | 'ลูกค้าใหม่'
+function topServiceTable(custType, ct, color, title) {
+  const o = custType[ct];
+  if (!o) return '';
+  const rows = Object.entries(o.service).filter(([, v]) => v.total > 0).sort((x, y) => y[1].total - x[1].total).slice(0, 10);
+  if (!rows.length) return '';
+  const max = rows[0][1].total;
+  const body = rows.map(([name, v], i) => `
+    <tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td valign="top" style="padding:9px 12px;border-bottom:1px solid ${LINE};">
+        <div style="font:400 13px/1.3 Arial,sans-serif;color:${INK};">${rankBadge(i)}${esc(name)}</div>
+        <div style="font:400 10px/1.3 Arial,sans-serif;color:${MUTE};padding-left:25px;">${money(v.customers.size)} ราย (Unique HN)</div>
+        <div style="padding-top:5px;">${bar(v.total, max, color)}</div>
+      </td>${moneyCols(v.cash, v.deposit, v.total)}
+    </tr>`).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;margin-bottom:10px;" bgcolor="#ffffff">
+    <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">${esc(title)}</td>${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('ยอดขายรวม')}</tr>
+    ${body}
+  </table>`;
+}
+
+// ---- table-based treemap (QuickChart has no "treemap" chart type — verified
+// 400 "treemap is not a chart type" — so this is built as nested Outlook-safe
+// tables instead of an external chart image) ----
+// Recursive slice-and-dice layout: each call splits the remaining items into
+// two halves by cumulative value (~50/50) and recurses, alternating the split
+// axis ('h' = side-by-side via % width, 'v' = stacked via px height). Width
+// stays percentage-based (safe + fluid in email clients) while height must be
+// fixed px (percentage heights are unreliable in Outlook/table layouts), so
+// the box has a constant total height regardless of viewport width.
+function treemapHTML(items, hPx, dir, grand) {
+  hPx = Math.max(1, Math.round(hPx));
+  if (items.length <= 1) {
+    const it = items[0];
+    const showLabel = hPx >= 28;
+    return `<table role="presentation" width="100%" height="${hPx}" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;height:${hPx}px;"><tr>
+      <td width="100%" height="${hPx}" bgcolor="${it.color}" valign="top" style="width:100%;height:${hPx}px;background:${it.color};padding:6px 8px;">
+      ${showLabel ? `<div style="font:700 11px/1.3 Arial,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.name)}</div><div style="font:400 10px/1.3 Arial,sans-serif;color:rgba(255,255,255,.88);padding-top:1px;">${pctText(it.value, grand)}</div>` : ''}
+      </td>
+    </tr></table>`;
+  }
+  const total = items.reduce((s, i) => s + i.value, 0) || 1;
+  let acc = 0, splitIdx = 1;
+  for (let i = 0; i < items.length; i++) { acc += items[i].value; if (acc >= total / 2) { splitIdx = i + 1; break; } }
+  splitIdx = Math.max(1, Math.min(items.length - 1, splitIdx));
+  const A = items.slice(0, splitIdx), B = items.slice(splitIdx);
+  const fracA = A.reduce((s, i) => s + i.value, 0) / total;
+  if (dir === 'h') {
+    const pctA = Math.max(4, Math.min(96, Math.round(fracA * 100)));
+    const pctB = 100 - pctA;
+    return `<table role="presentation" width="100%" height="${hPx}" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;height:${hPx}px;"><tr>
+      <td width="${pctA}%" height="${hPx}" valign="top" style="width:${pctA}%;height:${hPx}px;padding:0;">${treemapHTML(A, hPx, 'v', grand)}</td>
+      <td width="${pctB}%" height="${hPx}" valign="top" style="width:${pctB}%;height:${hPx}px;padding:0;">${treemapHTML(B, hPx, 'v', grand)}</td>
+    </tr></table>`;
+  }
+  const hA = Math.max(1, Math.round(hPx * fracA)), hB = hPx - hA;
+  return `<table role="presentation" width="100%" height="${hPx}" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;height:${hPx}px;">
+    <tr><td width="100%" height="${hA}" valign="top" style="width:100%;height:${hA}px;padding:0;">${treemapHTML(A, hA, 'h', grand)}</td></tr>
+    <tr><td width="100%" height="${hB}" valign="top" style="width:100%;height:${hB}px;padding:0;">${treemapHTML(B, hB, 'h', grand)}</td></tr>
+  </table>`;
+}
+const TREEMAP_H = 210;
+const TREEMAP_PALETTE = {
+  'ลูกค้าเก่า': ['#0c4a6e', '#0891b2', '#22a6c9', '#5fc3dd', '#8ed3e6', '#c3e8f0', '#e3f4f8'],
+  'ลูกค้าใหม่': ['#14532d', '#16a34a', '#3fb96a', '#67c98a', '#95d9ac', '#c1e9cd', '#e4f5e8'],
+};
+// two side-by-side treemap boxes (ซ้าย=ลูกค้าเก่า, ขวา=ลูกค้าใหม่) built from the
+// SAME Group/Type breakdown that feeds topServiceTable — one glance shows which
+// Group each customer type is actually drawn to.
+function custTypeTreemap(custType) {
+  const types = CUST_TYPE_ORDER.filter((t) => custType[t] && custType[t].total > 0);
+  if (!types.length) return '';
+  const TOPN = 7;
+  const boxes = types.map((t) => {
+    const o = custType[t];
+    let entries = Object.entries(o.service).filter(([, v]) => v.total > 0).sort((x, y) => y[1].total - x[1].total);
+    const tail = entries.slice(TOPN);
+    entries = entries.slice(0, TOPN);
+    const grand = o.total || entries.reduce((s, x) => s + x[1].total, 0);
+    const palette = TREEMAP_PALETTE[t];
+    const items = entries.map(([name, v], i) => ({ name, value: v.total, color: palette[i % palette.length] }));
+    const tailV = tail.reduce((s, x) => s + x[1].total, 0);
+    if (tailV > 0) items.push({ name: `อื่นๆ (${tail.length})`, value: tailV, color: palette[palette.length - 1] });
+    const body = items.length
+      ? treemapHTML(items, TREEMAP_H, 'h', grand)
+      : `<div style="padding:24px 10px;text-align:center;color:${MUTE};font:400 12px Arial,sans-serif;">ไม่มีข้อมูล</div>`;
+    return `<td width="50%" valign="top" class="os-tile" style="padding:5px;">
+      <div style="font:700 12px/1.3 Arial,sans-serif;color:${INK};padding-bottom:6px;"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${CUST_TYPE_COLOR[t]};margin-right:5px;"></span>${esc(t)}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;border-radius:8px;overflow:hidden;border:1px solid ${LINE};" bgcolor="#ffffff"><tr><td style="padding:0;">${body}</td></tr></table>
+    </td>`;
+  }).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 -5px;"><tr>${boxes}</tr></table>`;
+}
+
+// Donut chart of BU share — rendered server-side via QuickChart (email HTML
+// can't do real interactive/CSS pie charts reliably across clients, so this
+// embeds a static PNG). No values/labels/legend baked into the image itself —
+// just the ring — the ONE legend (color + name + %, no amount) lives in HTML
+// above the chart so it stays readable even if the client blocks the image.
+function buDonutChart(salesPresent, g, oTotal) {
+  if (!salesPresent.length || !oTotal) return '';
+  const data = salesPresent.map((b) => g[b].total);
+  const colors = salesPresent.map((b) => BU_COLOR[b] || '#999');
+  const chartConfig = {
+    type: 'doughnut',
+    data: { labels: salesPresent, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#ffffff' }] },
+    options: {
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false },
+        datalabels: { display: false },
+      },
+    },
+  };
+  const src = 'https://quickchart.io/chart?c=' + encodeURIComponent(JSON.stringify(chartConfig))
+    + '&width=280&height=280&backgroundColor=white&format=png';
+  const legendLine = salesPresent
+    .map((b) => `<span style="display:inline-block;margin:2px 10px 2px 0;font:400 12px/1.4 Arial,sans-serif;color:${MUTE};"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${BU_COLOR[b] || '#999'};margin-right:5px;"></span>${esc(b)} <b style="color:${INK};">${pctText(g[b].total, oTotal)}</b></span>`)
+    .join('');
+  return `<div style="text-align:center;padding:2px 0 6px;">${legendLine}</div>
+    <div style="text-align:center;padding:2px 0 4px;">
+      <img src="${src}" width="280" height="280" alt="สัดส่วนยอดขายตาม Business Unit" style="max-width:100%;height:auto;border:0;display:inline-block;" />
+    </div>`;
+}
+
+// cross-BU top branches for the Overall email — same layout as the per-BU
+// branchTable(), just merged across every sales BU instead of one.
+function overallBranches(g, salesPresent, prevBranch) {
+  const merged = {};
+  salesPresent.forEach((bu) => Object.entries(g[bu].branch).forEach(([br, v]) => {
+    const m = merged[br] = merged[br] || { total: 0, cash: 0, deposit: 0, newTotal: 0 };
+    m.total += v.total; m.cash += v.cash; m.deposit += v.deposit; m.newTotal += v.newTotal || 0;
+  }));
+  const all = Object.entries(merged).sort((x, y) => y[1].total - x[1].total);
+  const rows = all.slice(0, 10);
+  const rest = all.length - rows.length;
+  const max = rows.length ? rows[0][1].total : 0;
+  let prevRanks = null;
+  if (prevBranch) {
+    prevRanks = {};
+    Object.entries(prevBranch).sort((x, y) => y[1].total - x[1].total).forEach(([name], idx) => { prevRanks[name] = idx + 1; });
+  }
+  const body = rows.map(([name, v], i) => {
+    const chip = prevRanks ? rankChangeBadge(i + 1, prevRanks[name]) : '';
+    return `
+    <tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td valign="top" style="padding:9px 12px;border-bottom:1px solid ${LINE};">
+        <div style="font:400 13px/1.3 Arial,sans-serif;color:${INK};">${rankBadge(i)}${esc(BRANCH_RELABEL[name] || name)}${chip}${newShareChip(v.newTotal, v.total)}</div>
+        <div style="padding-top:5px;">${bar(v.total, max, BU_COLOR.Overall)}</div>
+      </td>${moneyCols(v.cash, v.deposit, v.total)}
+    </tr>`;
+  }).join('');
+  const foot = rest > 0 ? `<tr><td colspan="4" style="padding:8px 12px;font:400 11px/1.3 Arial,sans-serif;color:${MUTE};background:${BG};" bgcolor="${BG}">+ อีก ${rest} สาขา · ฿${money(all.slice(10).reduce((s, x) => s + x[1].total, 0))}</td></tr>` : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+    <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">สาขา (Top 10)</td>${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('ยอดขายรวม')}</tr>
+    ${body}${foot}
+  </table>`;
+}
+
+// cross-BU top categories for the Overall email — sorted by ยอดขายรวม
+function overallCategories(g, salesPresent, prevCat) {
+  const merged = {};
+  salesPresent.forEach((bu) => Object.entries(g[bu].cat).forEach(([c, v]) => {
+    const m = merged[c] = merged[c] || { total: 0, cash: 0, deposit: 0 };
+    m.total += v.total; m.cash += v.cash; m.deposit += v.deposit;
+  }));
+  const rows = Object.entries(merged).sort((x, y) => y[1].total - x[1].total).slice(0, 8);
+  const max = rows.length ? rows[0][1].total : 0;
+  const body = rows.map(([c, v], i) => {
+    const growth = prevCat ? wow(v.total, (prevCat[c] && prevCat[c].total) || 0) : '';
+    return `
+    <tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td valign="top" style="padding:9px 12px;border-bottom:1px solid ${LINE};">
+        <div style="font:400 13px/1.3 Arial,sans-serif;color:${INK};">${rankBadge(i)}${esc(c)}${growth}</div>
+        <div style="padding-top:5px;">${bar(v.total, max, BU_COLOR.Overall)}</div>
+      </td>${moneyCols(v.cash, v.deposit, v.total)}
+    </tr>`;
+  }).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+    <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">หมวดขายรวมทั้งกลุ่ม (Top 8)</td>${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('ยอดขายรวม')}</tr>
+    ${body}
+  </table>`;
+}
+
+// Branch x Category cross-tab for a single BU's CURRENT-week rows — the one
+// bu-revenue-pptx slide ("Branch x Category") the v5 monthly file didn't
+// already cover. Built straight from raw rows (not the aggregate() tree)
+// since branch-level category detail isn't tracked there — top 5 Categories x
+// top 8 Branches by revenue, rest already covered by branchTable/categoryTable.
+function branchCategoryMatrix(buRows, color) {
+  if (!buRows.length) return '';
+  const catTotals = {}, brTotals = {}, cell = {};
+  for (const r of buRows) {
+    const cat = (r['Category'] || '—').trim();
+    const br = (r['Branch Name'] || '—').trim();
+    const tot = num(r['Payment Amount2']);
+    catTotals[cat] = (catTotals[cat] || 0) + tot;
+    brTotals[br] = (brTotals[br] || 0) + tot;
+    const k = br + '||' + cat;
+    cell[k] = (cell[k] || 0) + tot;
+  }
+  const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c]) => c);
+  const topBranches = Object.entries(brTotals).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([b]) => b);
+  if (!topCats.length || !topBranches.length) return '';
+
+  // highlight the single highest-revenue branch within each Category column —
+  // gold tint matches the existing rank-1 badge color language (RANK_COLOR[0])
+  const colMax = {};
+  topCats.forEach((c) => {
+    let best = 0;
+    topBranches.forEach((br) => { best = Math.max(best, cell[br + '||' + c] || 0); });
+    colMax[c] = best;
+  });
+  const HILITE_BG = '#fef3c7', HILITE_TXT = '#92400e';
+
+  const head = topCats.map((c) => `<td align="right" style="padding:8px 8px;font:600 10px/1 Arial,sans-serif;color:${MUTE};white-space:nowrap;">${esc(c)}</td>`).join('');
+  const body = topBranches.map((br, i) => {
+    const cells = topCats.map((c) => {
+      const v = cell[br + '||' + c] || 0;
+      const isMax = v > 0 && v === colMax[c];
+      const bg = isMax ? HILITE_BG : (i % 2 ? '#fbfcfd' : '#ffffff');
+      const font = isMax ? `700 11px/1.3 Arial,sans-serif` : `400 11px/1.3 Arial,sans-serif`;
+      const txt = isMax ? HILITE_TXT : (v > 0 ? INK : MUTE);
+      return `<td align="right" bgcolor="${bg}" style="padding:8px 8px;border-bottom:1px solid ${LINE};background:${bg};font:${font};color:${txt};font-variant-numeric:tabular-nums;">${v > 0 ? '฿' + money(v) : '—'}</td>`;
+    }).join('');
+    return `<tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td style="padding:8px 12px;border-bottom:1px solid ${LINE};font:400 12px/1.3 Arial,sans-serif;color:${INK};white-space:nowrap;">${esc(BRANCH_RELABEL[br] || br)}</td>${cells}
+    </tr>`;
+  }).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+    <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">Branch &times; Category (สัปดาห์นี้)</td>${head}</tr>
+    ${body}
+  </table>`;
+}
+
+// เก่า vs ใหม่ revenue share PER CATEGORY — same ลูกค้าเก่า/ลูกค้าใหม่ color pair
+// as custTypeSplit/custTypeTreemap, one 2-color bar per Category so a leader
+// sees at a glance which Categories skew toward acquisition vs retention.
+// Ranks Categories the same way categoryTable does (top 6 by a.cat total) so
+// both sections agree on which Categories show up; the old/new split itself
+// comes from buRows (raw current-week rows) since that dimension isn't
+// tracked on the aggregate()'s per-Category node.
+function categoryCustTypeBarRow(cat, oldTotal, newTotal, i) {
+  const grand = oldTotal + newTotal;
+  const wOld = barW(oldTotal, grand);
+  const wNew = 100 - wOld;
+  const bgc = i % 2 ? '#fbfcfd' : '#ffffff';
+  return `<tr style="background:${bgc};" bgcolor="${bgc}">
+    <td style="padding:9px 12px;border-bottom:1px solid ${LINE};font:400 12px/1.35 Arial,sans-serif;color:${INK};white-space:nowrap;width:24%;">${esc(cat)}</td>
+    <td style="padding:9px 10px;border-bottom:1px solid ${LINE};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-radius:4px;overflow:hidden;"><tr>
+        <td height="14" width="${wOld}%" bgcolor="${CUST_TYPE_COLOR['ลูกค้าเก่า']}" style="background:${CUST_TYPE_COLOR['ลูกค้าเก่า']};font-size:0;line-height:0;">&nbsp;</td>
+        <td height="14" width="${wNew}%" bgcolor="${CUST_TYPE_COLOR['ลูกค้าใหม่']}" style="background:${CUST_TYPE_COLOR['ลูกค้าใหม่']};font-size:0;line-height:0;">&nbsp;</td>
+      </tr></table>
+    </td>
+    <td style="padding:9px 12px;border-bottom:1px solid ${LINE};font:600 11px/1.3 Arial,sans-serif;color:${MUTE};text-align:right;white-space:nowrap;width:30%;">${pctText(oldTotal, grand)} เก่า · ${pctText(newTotal, grand)} ใหม่</td>
+  </tr>`;
+}
+function categoryCustTypeSplitTable(a, buRows) {
+  const topCats = Object.entries(a.cat).filter(([, c]) => c.total > 0).sort((x, y) => y[1].total - x[1].total).slice(0, 6).map(([c]) => c);
+  if (!topCats.length) return '';
+  const data = {};
+  for (const r of buRows) {
+    const cat = (r['Category'] || '—').trim();
+    if (topCats.indexOf(cat) === -1) continue;
+    const ct = (r['New/Old'] || '—').trim();
+    if (ct !== 'ลูกค้าเก่า' && ct !== 'ลูกค้าใหม่') continue;
+    const d = data[cat] = data[cat] || { 'ลูกค้าเก่า': 0, 'ลูกค้าใหม่': 0 };
+    d[ct] += num(r['Payment Amount2']);
+  }
+  const rows = topCats
+    .filter((c) => data[c] && (data[c]['ลูกค้าเก่า'] + data[c]['ลูกค้าใหม่']) > 0)
+    .map((cat, i) => categoryCustTypeBarRow(cat, data[cat]['ลูกค้าเก่า'], data[cat]['ลูกค้าใหม่'], i))
+    .join('');
+  if (!rows) return '';
+  const legend = `<div style="padding:0 2px 8px;font:400 11px/1.4 Arial,sans-serif;color:${MUTE};">
+    <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${CUST_TYPE_COLOR['ลูกค้าเก่า']};margin-right:4px;"></span>ลูกค้าเก่า &nbsp;&nbsp;
+    <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${CUST_TYPE_COLOR['ลูกค้าใหม่']};margin-right:4px;"></span>ลูกค้าใหม่
+  </div>`;
+  return legend + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+    ${rows}
+  </table>`;
+}
+
+// ---------- full page ----------
+// Outlook mobile app (iOS/Android) has its own dark-mode engine — repaints
+// light emails to black/dark unless explicitly told not to. Fix = force
+// light everywhere: color-scheme meta (Apple Mail / new Outlook desktop /
+// Gmail) + [data-ogsc]/[data-ogsb] override (Outlook mobile's proprietary
+// dark-mode attribute hooks) pinning bg/text back to the original colors.
+//
+// Responsive: the outer container is FLUID (width:100%, max-width:640px)
+// instead of a fixed 640px table, so phone/tablet clients that honor
+// width:100% (Gmail/Apple Mail/Outlook mobile apps) shrink it to fit the
+// viewport instead of forcing horizontal scroll. The media query below is a
+// progressive-enhancement layer on top of that for very narrow phones
+// (<480px): 2-col tiles stack to full width and outer padding shrinks to
+// leave more room for the 4-column money tables. Clients that ignore media
+// queries (Outlook desktop/Windows Mail) just keep the fluid 2-col layout,
+// which already fits desktop/iPad widths fine.
+function page(title, subtitle, color, period, preheader, bodyHtml) {
+  return `<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<title>${esc(title)}</title>
+<style>
+  body { margin:0; padding:0; background:${BG} !important; }
+  [data-ogsc] body, [data-ogsc] .os-bg, [data-ogsb] .os-bg { background-color:${BG} !important; }
+  [data-ogsc] .os-card, [data-ogsb] .os-card { background-color:#ffffff !important; }
+  [data-ogsc] .os-header, [data-ogsb] .os-header { background-color:${color} !important; }
+  [data-ogsc] .os-ink, [data-ogsb] .os-ink { color:${INK} !important; }
+  [data-ogsc] .os-mute, [data-ogsb] .os-mute { color:${MUTE} !important; }
+  [data-ogsc] .os-white, [data-ogsb] .os-white { color:#ffffff !important; }
+  @media only screen and (max-width:480px) {
+    .os-outer-pad { padding:14px 6px !important; }
+    .os-header-pad { padding:18px 16px !important; }
+    .os-body-pad { padding:16px 14px !important; }
+    .os-tile { display:block !important; width:100% !important; }
+  }
+  /* PDF export (Gotenberg/Chromium print) — email clients ignore print rules.
+     Only guard SMALL, self-contained blocks against mid-block page breaks
+     (KPI/treemap tiles). Do NOT put page-break-inside:avoid on tr or on the
+     big .os-card tables: the whole email body lives inside one structural
+     <tr><td>, and avoiding a break inside a block taller than a page forces
+     Chromium to shove the entire block onto the next page — which left page 1
+     blank. Long tables split across pages naturally, which is fine. */
+  @media print {
+    .os-tile { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body class="os-bg" style="margin:0;padding:0;background:${BG};" bgcolor="${BG}">
+<!-- ${title} -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${BG};">${esc(preheader)}</div>
+<div class="os-bg" style="background:${BG};padding:0;margin:0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background:${BG};" bgcolor="${BG}">
+  <tr><td align="center" class="os-bg os-outer-pad" style="padding:24px 12px;background:${BG};" bgcolor="${BG}">
+    <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:640px;">
+      <tr><td class="os-header os-header-pad" style="background:${color};border-radius:12px 12px 0 0;padding:22px 24px;" bgcolor="${color}">
+        <div class="os-white" style="font:700 20px/1.2 Arial,sans-serif;color:#fff;">${esc(title)}</div>
+        <div class="os-white" style="font:400 13px/1.4 Arial,sans-serif;color:rgba(255,255,255,.85);padding-top:5px;">${esc(subtitle)}</div>
+        <div class="os-white" style="font:400 12px/1.4 Arial,sans-serif;color:rgba(255,255,255,.72);padding-top:3px;">รอบ ${fmtPeriod(period.minD, period.maxD)}</div>
+      </td></tr>
+      <tr><td class="os-card os-body-pad" style="background:#ffffff;border:1px solid ${LINE};border-top:0;border-radius:0 0 12px 12px;padding:22px 24px;" bgcolor="#ffffff">
+        ${bodyHtml}
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</div>
+</body>
+</html>`;
+}
+
+// ---------- build ----------
+function buildDashboards(rows, prevRows) {
+  const { g, period } = aggregate(rows);
+  const prevG = (prevRows && prevRows.length) ? aggregate(prevRows).g : null;
+  const out = [];
+  const salesPresent = SALES_BUS.filter((b) => g[b]).sort((x, y) => g[y].total - g[x].total);
+
+  // ----- Overview (all BU) -----
+  const oTotal = salesPresent.reduce((s, b) => s + g[b].total, 0);
+  const oCash = salesPresent.reduce((s, b) => s + g[b].cash, 0);
+  const oDep = salesPresent.reduce((s, b) => s + g[b].deposit, 0);
+  const oRcpt = new Set(), oCust = new Set(), oContracts = new Set();
+  salesPresent.forEach((b) => { g[b].receipts.forEach((r) => oRcpt.add(r)); g[b].customers.forEach((c) => oCust.add(c)); g[b].contracts.forEach((ct) => oContracts.add(ct)); });
+  // merged customer-type split across every sales BU, for the Overall email
+  const oCustType = {};
+  salesPresent.forEach((b) => mergeCustType(oCustType, g[b].custType));
+  let prevOverall = null;
+  if (prevG) {
+    const sp = SALES_BUS.filter((b) => prevG[b]);
+    const pc = new Set(); sp.forEach((b) => prevG[b].customers.forEach((c) => pc.add(c)));
+    const pCat = {};
+    sp.forEach((b) => Object.entries(prevG[b].cat).forEach(([c, v]) => { (pCat[c] = pCat[c] || { total: 0 }).total += v.total; }));
+    const pBranch = {};
+    sp.forEach((b) => Object.entries(prevG[b].branch).forEach(([br, v]) => { (pBranch[br] = pBranch[br] || { total: 0 }).total += v.total; }));
+    const pCustType = {};
+    sp.forEach((b) => mergeCustType(pCustType, prevG[b].custType));
+    prevOverall = {
+      total: sp.reduce((s, b) => s + prevG[b].total, 0), cash: sp.reduce((s, b) => s + prevG[b].cash, 0),
+      deposit: sp.reduce((s, b) => s + prevG[b].deposit, 0), customers: pc, cat: pCat, branch: pBranch, custType: pCustType,
+    };
+  }
+  const maxBU = salesPresent.length ? g[salesPresent[0]].total : 0;
+  const buRows = salesPresent.map((b, i) => {
+    const a = g[b];
+    return `<tr style="background:${i % 2 ? '#fbfcfd' : '#fff'};" bgcolor="${i % 2 ? '#fbfcfd' : '#ffffff'}">
+      <td valign="top" style="padding:11px 12px;border-bottom:1px solid ${LINE};">
+        <div style="font:700 13px/1.3 Arial,sans-serif;color:${INK};">${rankBadge(i)}${esc(b)}</div>
+        <div style="font:400 11px/1.3 Arial,sans-serif;color:${MUTE};padding-left:25px;padding-top:1px;">${a.receipts.size} บิล · ${a.customers.size} คน</div>
+        <div style="padding-top:5px;">${bar(a.total, maxBU, BU_COLOR[b])}</div>
+      </td>${moneyCols(a.cash, a.deposit, a.total)}
+    </tr>`;
+  }).join('');
+  // merged category map for the overall insight
+  const oCat = {};
+  salesPresent.forEach((b) => Object.entries(g[b].cat).forEach(([c, v]) => { (oCat[c] = oCat[c] || { total: 0 }).total += v.total; }));
+  const oAgg = { total: oTotal, cash: oCash, deposit: oDep, customers: oCust, cat: oCat, custType: oCustType };
+  const oInsightLines = insightLines(oAgg, prevOverall);
+  const topBU = salesPresent[0];
+  if (topBU) oInsightLines.push(`นำโดย ${topBU} (${pctText(g[topBU].total, oTotal)})`);
+
+  const overallBody =
+    insightBox(BU_COLOR.Overall, oInsightLines)
+    + kpiRow({ total: oTotal, cash: oCash, deposit: oDep, receipts: oRcpt, customers: oCust, contracts: oContracts }, BU_COLOR.Overall, prevOverall)
+    + legend()
+    + sectionTitle('ยอดขายแยกตาม Business Unit')
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="os-card" style="border-collapse:collapse;background:#fff;border:1px solid ${LINE};border-radius:10px;overflow:hidden;" bgcolor="#ffffff">
+        <tr style="background:${BG};" bgcolor="${BG}"><td style="padding:8px 12px;font:600 11px/1 Arial,sans-serif;color:${MUTE};text-transform:uppercase;letter-spacing:.4px;">Business Unit</td>${moneyColHead('Cash')}${moneyColHead('Deposit')}${moneyColHead('ยอดขายรวม')}</tr>
+        ${buRows}
+      </table>`
+    + buDonutChart(salesPresent, g, oTotal)
+    + sectionTitle('สัดส่วนรายได้ (Cash & Deposit) ลูกค้าเก่า/ใหม่') + custTypeSplit(oCustType, prevOverall && prevOverall.custType)
+    + sectionTitle('ยอดขายตามสาขา') + overallBranches(g, salesPresent, prevOverall && prevOverall.branch)
+    + sectionTitle('หมวดขายเด่นทั้งกลุ่ม') + overallCategories(g, salesPresent, prevOverall && prevOverall.cat)
+    + sectionTitle('บริการที่สนใจ (Group/Type) — ลูกค้าเก่า vs ใหม่') + custTypeTreemap(oCustType)
+    + sectionTitle('Top 10 บริการ · ลูกค้าเก่า') + topServiceTable(oCustType, 'ลูกค้าเก่า', BU_COLOR.Overall, 'Top 10 บริการ · ลูกค้าเก่า')
+    + sectionTitle('Top 10 บริการ · ลูกค้าใหม่') + topServiceTable(oCustType, 'ลูกค้าใหม่', BU_COLOR.Overall, 'Top 10 บริการ · ลูกค้าใหม่');
+  out.push({
+    key: 'overall', bu: 'Overall', recipientGroup: 'executive',
+    subject: `[Weekly] ยอดขายรวม ${fmtDate(period.minD)}–${fmtDate(period.maxD)} · ฿${money(oTotal)}${prevOverall ? ' (' + (oTotal >= prevOverall.total ? '+' : '') + Math.round((oTotal - prevOverall.total) / (prevOverall.total || 1) * 100) + '%)' : ''}`,
+    preheader: `ยอดรวม ฿${money(oTotal)} · ${oCust.size} ลูกค้า · ${salesPresent.length} BU`,
+    html: page('ยอดขายรวมทุก Business Unit', 'ภาพรวมรายสัปดาห์ (ไม่รวมยอดซื้อวงเงิน Amount)', BU_COLOR.Overall, period,
+      `ยอดรวม ฿${money(oTotal)} · ${oCust.size} ลูกค้า`, overallBody),
+  });
+
+  // ----- per sales BU (→ Brand Manager ของ BU นั้น) -----
+  for (const bu of salesPresent) {
+    const a = g[bu], pv = prevG && prevG[bu];
+    const subLabel = bu === 'Srene' ? 'ชนิด (Type)' : 'กลุ่ม (Group)';
+    const buRawRows = rows.filter((r) => (r['BU'] || 'Others').trim() === bu);
+    const body =
+      insightBox(BU_COLOR[bu], insightLines(a, pv))
+      + kpiRow(a, BU_COLOR[bu], pv)
+      + legend()
+      + sectionTitle('ยอดขายตามสาขา') + branchTable(a, BU_COLOR[bu], pv)
+      + sectionTitle('Branch × Category (สัปดาห์นี้)') + branchCategoryMatrix(buRawRows, BU_COLOR[bu])
+      + sectionTitle(`Top หมวดขาย · ย่อย${subLabel}`) + categoryTable(a, subLabel, pv)
+      + sectionTitle('สัดส่วนรายได้ ลูกค้าเก่า vs ใหม่ ตาม Category') + categoryCustTypeSplitTable(a, buRawRows)
+      + sectionTitle('Package ขายดี') + packageTable(a)
+      + sectionTitle('สัดส่วนรายได้ (Cash & Deposit) ลูกค้าเก่า/ใหม่') + custTypeSplit(a.custType, pv && pv.custType)
+      + sectionTitle(`บริการที่สนใจตาม${subLabel} — ลูกค้าเก่า vs ใหม่`) + custTypeTreemap(a.custType)
+      + sectionTitle('Top 10 บริการ · ลูกค้าเก่า') + topServiceTable(a.custType, 'ลูกค้าเก่า', BU_COLOR[bu], 'Top 10 บริการ · ลูกค้าเก่า')
+      + sectionTitle('Top 10 บริการ · ลูกค้าใหม่') + topServiceTable(a.custType, 'ลูกค้าใหม่', BU_COLOR[bu], 'Top 10 บริการ · ลูกค้าใหม่');
+    out.push({
+      key: bu, bu, recipientGroup: 'brand_manager',
+      subject: `[Weekly] ${bu} ${fmtDate(period.minD)}–${fmtDate(period.maxD)} · ฿${money(a.total)}${pv ? ' (' + (a.total >= pv.total ? '+' : '') + Math.round((a.total - pv.total) / (pv.total || 1) * 100) + '%)' : ''}`,
+      preheader: `${bu} ฿${money(a.total)} · ${a.customers.size} ลูกค้า · ${pctText(a.cash, a.total)} เงินสด`,
+      html: page(bu, 'สรุปยอดขายรายสัปดาห์', BU_COLOR[bu], period, `${bu} ฿${money(a.total)}`, body),
+    });
+  }
+
+  // NOTE: v5 (monthly) also emitted a 7th "Amount" (top-up วงเงิน) email —
+  // dropped here to match the confirmed weekly scope of 6 outputs (Overview +
+  // 5 BU). The pattern still exists in v5's `if (g['Amount']) {...}` block if
+  // it turns out to be wanted alongside these later — copy it over unchanged,
+  // it doesn't depend on anything removed here.
+  return out;
+}
+
+// split one merged batch of rows into two 7-day windows: the LATEST 7 distinct
+// Receipt Date values = cur (this week), the 7 distinct dates immediately
+// before those = prev (last week). Auto-detected from the data itself — same
+// approach as the Lumie weekly dashboard, no calendar-week assumption and no
+// "Previous Week" node needed:
+//   dates 03/08-16/08 -> cur 10/08-16/08 vs prev 03/08-09/08
+// If the batch happens to carry more than 14 distinct dates, only the latest
+// 14 are used — anything older is ignored.
+function splitByWeek(rows) {
+  const dateSet = new Set();
+  for (const r of rows) {
+    const iso = rowDateISO(r);
+    if (iso) dateSet.add(iso);
+  }
+  const allDates = Array.from(dateSet).sort();
+  const curDates = new Set(allDates.slice(-7));
+  const prevDates = new Set(allDates.slice(-14, -7));
+  const cur = [], prev = [];
+  for (const r of rows) {
+    const iso = rowDateISO(r);
+    if (!iso) continue;
+    if (curDates.has(iso)) cur.push(r);
+    else if (prevDates.has(iso)) prev.push(r);
+  }
+  return { cur, prev };
+}
+
+// ===================================================================
+// n8n WRAPPER — Code node, mode "Run Once for All Items"
+// วางต่อหลัง node ที่ดึงข้อมูลคลุม 14 วัน (2 สัปดาห์) ในก้อนเดียว — node นี้หา
+// "7 วันล่าสุด" เป็น cur + 7 วันก่อนหน้าเป็น prev แล้ว split เองจาก Receipt Date
+// จริง (ไม่ผูก fiscal cycle ใดๆ — WoW ธรรมดา). ช่วงต้นทางไม่ต้องเป๊ะ 14 วัน
+// พอดี ขอบที่เกินถูกตัดทิ้งอัตโนมัติ (ใช้แค่ 14 วันล่าสุด)
+//
+// output = 1 item ต่อ 1 email  { json: { key, bu, recipientGroup, subject, preheader, html } }
+//   ต่อ Switch by {{$json.recipientGroup}} (หรือ {{$json.bu}} เหมือน v5) ->
+//   'executive' (Overview) ไปผู้บริหาร, 'brand_manager' (Clinic/Hospital/
+//   Srene/Hair Clinique/Others) ไป Brand Manager ของ BU นั้น
+//   Send Email: Subject = {{$json.subject}} , HTML = {{$json.html}}
+//
+// PDF attachment: same {{$json.html}} rendered to PDF downstream (Chromium /
+// Gotenberg print of this html — the @media print rule inside page() already
+// handles the one PDF-specific tweak needed). No second template.
+// ===================================================================
+const allRows = $input.all().map(i => i.json);
+const { cur, prev } = splitByWeek(allRows);
+return buildDashboards(cur, prev).map(e => ({ json: e }));
