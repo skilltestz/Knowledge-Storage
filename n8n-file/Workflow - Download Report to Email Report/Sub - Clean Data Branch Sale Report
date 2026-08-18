@@ -1,0 +1,534 @@
+{
+  "name": "SLC - Sub - Clean Data Branch Sale Report",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "Extract from XLSX to Json",
+        "height": 416,
+        "width": 160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "c66a9851-072e-4130-bcd1-51bd0fb1357f",
+      "name": "Sticky Note",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "Cleansing Data",
+        "height": 416,
+        "width": 192,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        336,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "59bed738-30fb-4853-a441-ba963c8ac1f9",
+      "name": "Sticky Note3",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "Import Data",
+        "height": 416,
+        "width": 150,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "26159ccc-f899-4da2-9e13-3072f98e33db",
+      "name": "Sticky Note7",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "=branchreport",
+        "options": {
+          "headerRow": true,
+          "range": "1"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        192,
+        400
+      ],
+      "id": "fbd26705-3c59-4778-86d1-4c0499febf2b",
+      "name": "Report_SLC"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "TotalAmount"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "['Receipt ID']",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        176
+      ],
+      "id": "bee5afa5-92d1-4604-82a4-49dfa4b1cb47",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "'Receipt_ID'",
+              "field2": "Receipt ID"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        416,
+        384
+      ],
+      "id": "c1ca36d5-16b4-4ea0-8575-0d645c2f0a5d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "'Receipt_ID'"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        624,
+        160
+      ],
+      "id": "3c41f696-4759-4859-9249-288050ffd3e9",
+      "name": "Sort"
+    },
+    {
+      "parameters": {
+        "content": "Cleansing Data (Sort)",
+        "height": 176,
+        "width": 192,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        576,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "e07739fb-8c6e-460c-9cd2-a8f646cf636f",
+      "name": "Sticky Note5",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# Clean Data Branch Report for Mapping Detail Payment Ratio",
+        "height": 80,
+        "width": 1008,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "de4570f9-1796-4614-adb2-cfd488aa5137",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        16,
+        400
+      ],
+      "id": "61b71716-0403-4f2a-a293-ce5821ae1c9c",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ee5fe5b2-ceca-410d-82ea-3df994b691c9",
+              "name": "From Branch",
+              "value": "={{ $json['From Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "17d4a9ec-2797-4141-a03c-eded63ec5f72",
+              "name": "To Branch",
+              "value": "={{ $json['To Branch'] }}",
+              "type": "string"
+            },
+            {
+              "id": "3d7f7d74-8b1a-4ef9-a0e3-f0e007b8b159",
+              "name": "BillSequence",
+              "value": "={{ $json.BillSequence }}",
+              "type": "string"
+            },
+            {
+              "id": "e7cdd707-aa2f-4f86-9ce4-dec01738c1fa",
+              "name": "Receipt ID",
+              "value": "={{ $json['Receipt ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "7afe25c9-ac89-46d3-95b6-9803958fc5b0",
+              "name": "Customer ID",
+              "value": "={{ $json['Customer ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a276aaad-def5-41d4-bfcd-80d6e2e540d9",
+              "name": "TotalAmount",
+              "value": "={{ $json.TotalAmount }}",
+              "type": "number"
+            },
+            {
+              "id": "6f138f16-ddce-4027-bfcf-ccdf9abe0428",
+              "name": "Sum_TotalAmount",
+              "value": "={{ $json.sum_TotalAmount }}",
+              "type": "number"
+            },
+            {
+              "id": "9c917204-c1ac-438e-b59c-69de5ebce3a3",
+              "name": "Branch_Ratio",
+              "value": "={{ ($json.TotalAmount / $json.sum_TotalAmount) || 0 }}",
+              "type": "string"
+            },
+            {
+              "id": "c69ff34b-ee56-4b40-9a15-525212294023",
+              "name": "Detail_Ratio",
+              "value": "={{ $json.Adjusted_Ratio }}",
+              "type": "number"
+            },
+            {
+              "id": "15874935-0fef-4565-abc4-43594fb6687c",
+              "name": "BillType",
+              "value": "={{ $json.BillType }}",
+              "type": "string"
+            },
+            {
+              "id": "eb632dc1-cf3d-4a30-a9a2-6f0833e8d26e",
+              "name": "RE_Count",
+              "value": "={{ $json.RE_Count }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        416
+      ],
+      "id": "07bc32b0-662d-4702-81a6-48218c8d0d33",
+      "name": "Cleansing Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Group Data: จัดกลุ่มตาม Receipt ID\nconst groups = {};\nitems.forEach((item, index) => {\n  const id = item.json['Receipt ID'];\n  if (!id) return;\n  if (!groups[id]) {\n    groups[id] = [];\n  }\n  groups[id].push({ item, originalIndex: index });\n});\n\n// ฟังก์ชันช่วยแปลงตัวเลข\nfunction parseNum(input) {\n    if (input === undefined || input === null || input === '') return 0;\n    return parseFloat(String(input).replace(/,/g, '')) || 0;\n}\n\n// 2. Process Each Group\nfor (const id in groups) {\n  const groupItems = groups[id];\n  const totalItems = groupItems.length;\n  \n  // STEP A: หาผลรวมจริงของกลุ่ม\n  let calculatedSumTotal = 0;\n  for (let i = 0; i < totalItems; i++) {\n      const val = parseNum(groupItems[i].item.json['TotalAmount']);\n      calculatedSumTotal += val;\n  }\n\n  // STEP B: คำนวณ Ratio\n  let runningSum = 0; \n  for (let i = 0; i < totalItems; i++) {\n    const entry = groupItems[i];\n    const isLastItem = (i === totalItems - 1);\n\n    const currentAmount = parseNum(entry.item.json['TotalAmount']); \n    \n    let val = 0;\n    if (calculatedSumTotal !== 0) {\n        val = currentAmount / calculatedSumTotal;\n    }\n\n    // Logic แก้ไข 0 หรือ 1 เป็น 0.5\n    if (val === 0 || val >= 0.99) { \n        val = 0.5;\n    }\n\n    let finalRatio;\n    if (isLastItem) {\n       // --- จุดสำคัญ: ตัวสุดท้ายรับจบ ให้ยอดรวมเป็น 1.00 เสมอ ---\n       // เช่น 1.00 - 0.66 = 0.34\n       finalRatio = parseFloat((1.00 - runningSum).toFixed(2));\n    } else {\n       // ตัวทั่วไปปัดเศษ 2 ตำแหน่ง (0.333 -> 0.33)\n       finalRatio = Math.round(val * 100) / 100;\n       runningSum += finalRatio;\n    }\n\n    entry.item.json['Adjusted_Ratio'] = finalRatio;\n    // entry.item.json['debug_info'] = `${currentAmount} / ${calculatedSumTotal} = ${val}`;\n  }\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        416
+      ],
+      "id": "1ea3dd24-6070-46dc-bfb8-9f2cd8368f06",
+      "name": "ค่าที่หารไม่ได้สำหรับ Daily Payment Detail1"
+    },
+    {
+      "parameters": {
+        "content": "### Cleansing Data (Coding) Add Column + กำหนด ",
+        "height": 176,
+        "width": 704,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        608,
+        368
+      ],
+      "typeVersion": 1,
+      "id": "0bd86adb-6151-482b-b2de-4e876b12ca2c",
+      "name": "Sticky Note8",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// วนลูปเพื่อเก็บจำนวนนับของแต่ละ Receipt ID\nconst counts = {};\n\nfor (const item of items) {\n  // เปลี่ยน 'Receipt ID' เป็นชื่อ Field จริงของคุณถ้าชื่อต่างจากนี้\n  const receiptId = item.json['Receipt ID']; \n  \n  if (receiptId) {\n    counts[receiptId] = (counts[receiptId] || 0) + 1;\n  }\n}\n\n// วนลูปอีกครั้งเพื่อใส่ค่า RE_Count กลับเข้าไปในแต่ละ Item\nfor (const item of items) {\n  const receiptId = item.json['Receipt ID'];\n  \n  if (receiptId) {\n    item.json['RE_Count'] = counts[receiptId];\n  } else {\n    // กรณีไม่มี Receipt ID\n    item.json['RE_Count'] = 0; \n  }\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        416
+      ],
+      "id": "a3adfaac-37f6-4015-9bc9-81e47570a9ae",
+      "name": "Count Receipt ID1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// บรรทัดนี้สำคัญมาก ห้ามลบ! เป็นการสร้างตัวแปรไว้นับ\nconst idCounts = {}; \n\n// Loop 1: นับจำนวนว่าแต่ละ ID ซ้ำกี่ครั้ง\nfor (const item of items) {\n  const id = item.json['Receipt ID'];\n  \n  if (!idCounts[id]) {\n    idCounts[id] = 0;\n  }\n  idCounts[id]++;\n}\n\n// Loop 2: เอาผลนับมาเช็คเงื่อนไข\nfor (const item of items) {\n  const id = item.json['Receipt ID'];\n  \n  // เรียกดูจำนวนที่นับไว้\n  const count = idCounts[id];\n\n  // เช็คเงื่อนไข\n  if (count > 1) {\n    item.json['BillType'] = 'Half';      // ซ้ำ (มากกว่า 1 ใบ)\n  } else {\n    item.json['BillType'] = 'Original';  // ไม่ซ้ำ (มีใบเดียว)\n  }\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        416
+      ],
+      "id": "37b85139-164c-4ab0-8312-a4ef41d236cd",
+      "name": "Half / Original Type1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// สร้างตัวแปรเก็บประวัติการนับของแต่ละ Receipt ID\nconst counts = {};\n\nfor (const item of items) {\n  // ดึงค่า Receipt ID ออกมา\n  const reID = item.json['Receipt ID'];\n\n  // ถ้ายังไม่เคยเจอ ID นี้ ให้เริ่มนับที่ 0\n  if (!counts[reID]) {\n    counts[reID] = 0;\n  }\n\n  // บวกเพิ่มไป 1\n  counts[reID]++;\n\n  // สร้างข้อความตามเงื่อนไขที่คุณต้องการ\n  let billLabel = '';\n  if (counts[reID] === 1) {\n    billLabel = '1st Bill';\n  } else if (counts[reID] === 2) {\n    billLabel = '2nd Bill';\n  } else if (counts[reID] === 3) {\n    billLabel = '3rd Bill';\n  } else {\n    // เผื่อมีใบที่ 4, 5, ...\n    billLabel = counts[reID] + 'th Bill';\n  }\n\n  // สร้าง Field ใหม่ชื่อ \"BillSequence\" (หรือชื่ออื่นตามต้องการ)\n  item.json['BillSequence'] = billLabel;\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        416
+      ],
+      "id": "782ad7d6-a2f0-47c7-8254-c62c8802ea90",
+      "name": "ลำดับ Bill1"
+    },
+    {
+      "parameters": {
+        "content": "### Output",
+        "height": 176,
+        "width": 256,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1344,
+        368
+      ],
+      "typeVersion": 1,
+      "id": "b2e05f0a-d0ba-47b1-95d4-464e433fab4f",
+      "name": "Sticky Note9",
+      "disabled": true
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "report": {
+            "filename": "daily_payment_detail_2026-05-21_2026-07-20_105600.xlsx",
+            "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "size": 4099687
+          },
+          "database": {
+            "filename": "Service_Database.xlsx",
+            "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "size": 221139
+          },
+          "branchreport": {
+            "filename": "branch_sales_2026-05-21_2026-07-20.xlsx",
+            "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "size": 821367
+          },
+          "submittedAt": "2026-07-21T11:06:25.713+07:00",
+          "formMode": "test"
+        },
+        "binary": {
+          "report": {
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "fileExtension": "xlsx",
+            "data": "filesystem-v2",
+            "fileName": "daily_payment_detail_2026-05-21_2026-07-20_105600.xlsx",
+            "id": "filesystem-v2:workflows/9vm2i95dBVjmRkuQ/executions/temp/binary_data/8aa53ddb-3f33-4b10-88a8-572be8605aab",
+            "fileSize": "4.1 MB",
+            "bytes": 4099687
+          },
+          "database": {
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "fileExtension": "xlsx",
+            "data": "filesystem-v2",
+            "fileName": "Service_Database.xlsx",
+            "id": "filesystem-v2:workflows/9vm2i95dBVjmRkuQ/executions/temp/binary_data/80b5b321-473c-40c6-bf69-cc99c13e92a6",
+            "fileSize": "221 kB",
+            "bytes": 221139
+          },
+          "branchreport": {
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "fileExtension": "xlsx",
+            "data": "filesystem-v2",
+            "fileName": "branch_sales_2026-05-21_2026-07-20.xlsx",
+            "id": "filesystem-v2:workflows/9vm2i95dBVjmRkuQ/executions/temp/binary_data/50834063-9581-4d4d-8bb5-44c69cddb73f",
+            "fileSize": "821 kB",
+            "bytes": 821367
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Report_SLC": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort": {
+      "main": [
+        [
+          {
+            "node": "ลำดับ Bill1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Report_SLC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ค่าที่หารไม่ได้สำหรับ Daily Payment Detail1": {
+      "main": [
+        [
+          {
+            "node": "Count Receipt ID1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Receipt ID1": {
+      "main": [
+        [
+          {
+            "node": "Cleansing Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Half / Original Type1": {
+      "main": [
+        [
+          {
+            "node": "ค่าที่หารไม่ได้สำหรับ Daily Payment Detail1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ลำดับ Bill1": {
+      "main": [
+        [
+          {
+            "node": "Half / Original Type1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "52033500-fc3f-44d6-95f2-1e23dca08b3a",
+  "meta": {
+    "instanceId": "cdd7d60d2b9aa975551a065608386a12823332afa44fa8692e3b6437b2496071"
+  },
+  "id": "NbYkR0Z9uDFpDixn",
+  "tags": [
+    {
+      "updatedAt": "2025-12-25T07:31:48.634Z",
+      "createdAt": "2025-12-25T07:31:48.634Z",
+      "id": "xHq4OnyWRB5t6FeB",
+      "name": "Use"
+    }
+  ]
+}
