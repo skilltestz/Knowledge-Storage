@@ -1,0 +1,32 @@
+// Input Config: ปรับเปลี่ยนวันที่เริ่มต้นและสิ้นสุดตรงนี้
+const globalStart = '2026-06-21';
+const globalEnd = '2026-08-02'; // ตัวอย่างช่วงยาวๆ
+const intervalDays = 14; 
+
+const results = [];
+let currentStart = new Date(globalStart);
+const finalEnd = new Date(globalEnd);
+
+while (currentStart <= finalEnd) {
+    let currentEnd = new Date(currentStart);
+    // บวกไป 13 วัน เพื่อให้รวมวันเริ่มต้นเป็น 14 วันพอดี
+    currentEnd.setDate(currentStart.getDate() + (intervalDays - 1));
+
+    // Cap ไม่ให้เกินวันที่สิ้นสุดที่กำหนดไว้
+    if (currentEnd > finalEnd) {
+        currentEnd = new Date(finalEnd);
+    }
+
+    results.push({
+        json: {
+            start_date: currentStart.toISOString().split('T')[0],
+            end_date: currentEnd.toISOString().split('T')[0]
+        }
+    });
+
+    // เลื่อนวันเริ่มของรอบถัดไปไปอีก 1 วันจากวันสิ้นสุดรอบปัจจุบัน
+    currentStart = new Date(currentEnd);
+    currentStart.setDate(currentStart.getDate() + 1);
+}
+
+return results;
