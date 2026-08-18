@@ -1,4 +1,5 @@
-กรณี คำตอบเดี่ยวๆ 
+## FULL CODE สำหรับ คำตอบเดี่ยวๆ 
+
 import polars as pl
 
 PQ = r"C:\Users\burger.ty\Downloads\Claude Cowork\database\parquet\history_purchase.parquet"
@@ -14,7 +15,7 @@ result = (
 print(f"{result:,.2f}")
 input("\nกด Enter เพื่อปิดหน้าต่าง...")
 
-Template
+## Description Template แบบตอบเฉพาะคำตอบเดี่ยวๆ
 
 import polars as pl
 PQ = r"...\history_purchase.parquet"
@@ -27,9 +28,10 @@ result = (
     .item()                   # ← ใส่แค่ตอนผลเหลือค่าเดียว
 )
 
+// -------------------------------------------------------------------------------- //
+## Template แบบ Data Frame
 
-กรณี Data Frame
-แบบ Scan
+// แบบ Scan
 df = (
     pl.scan_parquet(PQ)
     .filter(pl.col("BU") == "Clinic", pl.col("Round") == "2026-08")
@@ -39,9 +41,26 @@ df = (
 print(df)                          # ดูบนจอ
 df.write_excel(r"...\out.xlsx")    # export Excel
 
-แบบ Read
+// แบบ Read
 df = (
     pl.read_parquet(PQ)
     .filter(pl.col("BU") == "Clinic", pl.col("Round") == "2026-08")
     .select(["Receipt ID", "Branch Name", "Payment Amount2"])
 )
+
+## FULL CODE สำหรับ แบบ DATA FRAME
+
+import polars as pl
+PQ = r"C:\Users\burger.ty\Downloads\Claude Cowork\database\parquet\history_purchase.parquet"
+
+df = (
+    pl.scan_parquet(PQ)
+    .filter(pl.col("BU") == "Clinic", pl.col("Round") == "2026-08")
+    .select(["Receipt ID", "Branch Name", "Payment Amount2"])
+    .collect()          # ← จบตรงนี้ ไม่มี .item()
+)
+print(df)                          # ดูบนจอ
+df.write_excel(r"...\out.xlsx")    # export Excel
+
+input("\nกด Enter เพื่อปิดหน้าต่าง...")
+
