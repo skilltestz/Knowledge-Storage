@@ -1,0 +1,100 @@
+import json
+import os
+from datetime import datetime, timedelta
+from playwright.sync_api import Playwright, sync_playwright, expect
+
+def run(playwright: Playwright) -> None:
+    # 1. คำนวณวันที่ (yyyy-mm-dd) ให้เป็น จันทร์ - อาทิตย์ ของสัปดาห์ที่แล้วเสมอ
+    today = datetime.now()
+    days_to_last_sunday = today.weekday() + 1
+
+    end_date_obj = today - timedelta(days=days_to_last_sunday)
+    start_date_obj = end_date_obj - timedelta(days=13)
+
+    start_date = start_date_obj.strftime('%Y-%m-%d')
+    end_date = end_date_obj.strftime('%Y-%m-%d')
+
+    browser = playwright.chromium.launch(headless=True)
+    context = browser.new_context()
+    page = context.new_page()
+
+    output_data = {} # เตรียมตัวแปรไว้เก็บผลลัพธ์
+
+    try:
+        page.goto("https://clinic.revones.com/smartclinic/en")
+        page.get_by_role("textbox", name="User Name *").fill("ใส่ Username ตรงนี้")
+        page.get_by_role("textbox", name="Password *").fill("ใส่ Password ตรงนี้")
+        page.get_by_role("button", name="Log In").click()
+        page.get_by_role("heading", name="SLC Clinic").click()
+        page.get_by_role("row", name="คลังสำนักงานใหญ่ ").get_by_role("link").click()
+        page.get_by_role("link", name=" Backoffice Report ").click()
+        page.get_by_role("link", name="Daily Payment Detail").click()
+
+        # 2. ล้างค่าเดิมและพิมพ์วันที่ทีละตัวอักษร
+        # --- จัดการ startDate ---
+        page.locator("#startDate").click()
+        page.keyboard.press("Control+A")
+        page.keyboard.press("Backspace")
+        page.locator("#startDate").press_sequentially(start_date, delay=100)
+        page.keyboard.press("Enter") # กด Enter ย้ำเผื่อให้ Datepicker หุบลงไป
+
+        # --- จัดการ endDate ---
+        page.locator("#endDate").click()
+        page.keyboard.press("Control+A")
+        page.keyboard.press("Backspace")
+        page.locator("#endDate").press_sequentially(end_date, delay=100)
+        page.keyboard.press("Enter")
+
+        page.get_by_role("button", name=" Search").click()
+
+        # 3. เช็คว่าข้อมูลโหลดเสร็จและไม่ว่าง
+        page.wait_for_function("""
+            () => {
+                const firstCell = document.querySelector('tbody td');
+                return firstCell &&
+                       !firstCell.innerText.includes('No data available in table') &&
+                       firstCell.innerText.trim() !== '';
+            }
+        """, timeout=30000)
+
+        # 4. กำหนด Path และชื่อไฟล์
+        download_dir = r"C:\Users\burger.ty\.n8n-files"
+        os.makedirs(download_dir, exist_ok=True) # เผื่อกรณีที่โฟลเดอร์ยังไม่มี
+        file_name = f"daily_payment_detail_{start_date}-{end_date}.xlsx"
+        save_path = os.path.join(download_dir, file_name)
+
+        # 5. สั่ง Export และบันทึกไฟล์ตาม Path ที่กำหนด
+        with page.expect_download() as download_info:
+            page.get_by_role("button", name="Export to Excel").click()
+
+        download = download_info.value
+        download.save_as(save_path)
+
+        # 6. สร้าง Output JSON สำหรับส่งให้ n8n ใช้งานต่อ (กรณีสำเร็จ)
+        output_data = {
+            "status": "success",
+            "file_path": save_path,
+            "file_name": file_name,
+            "start_date": start_date,
+            "end_date": end_date
+        }
+
+    except Exception as e:
+        # สร้าง Output JSON กรณีเกิด Error ระหว่างทาง
+        output_data = {
+            "status": "error",
+            "error_message": str(e),
+            "start_date": start_date,
+            "end_date": end_date
+        }
+
+    finally:
+        # ---------------------
+        context.close()
+        browser.close()
+
+        # Print JSON ส่งออกไปเสมอไม่ว่าจะสำเร็จหรือ Error
+        print(json.dumps(output_data))
+
+with sync_playwright() as playwright:
+    run(playwright)
