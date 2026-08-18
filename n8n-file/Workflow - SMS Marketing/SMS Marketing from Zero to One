@@ -1,0 +1,2631 @@
+{
+  "name": "SLC - SMS Marketing from Zero to One",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "headerRow": true,
+          "sheetName": "SMS"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1584,
+        592
+      ],
+      "id": "d548fa9e-91de-4e55-93ef-e950be29b0d8",
+      "name": "Type of Service"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        560
+      ],
+      "id": "fd3d4bab-06d9-46ad-8b1e-392511542c59",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        368
+      ],
+      "id": "0eab547e-1bc1-4d6c-bf8f-b5137e430fe6",
+      "name": "Remove Duplicates1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9e61577-1a34-4a78-ba20-c5a758d446e6",
+              "name": "Service Name",
+              "value": "={{ $json['Service Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e5960888-8530-4880-8c6b-24e16a28077a",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "2c405116-f181-48ba-bb7a-55ff3605fd2b",
+              "name": "Customer Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1008,
+        752
+      ],
+      "id": "6e8d121e-7b93-4dc1-aaaa-a82d818a26e4",
+      "name": "Empty"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        736
+      ],
+      "id": "4ba1d9cd-3265-4060-85f9-56016c904371",
+      "name": "Remove Duplicates2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json['Clinic or Hospital'] }}",
+                    "rightValue": "Non Surgical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f8eff234-195e-4339-bc5e-afb2dc16c973"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Non Surgical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f5d151be-b982-4517-b1a6-d69f0e745fd7",
+                    "leftValue": "={{ $json['Clinic or Hospital'] }}",
+                    "rightValue": "Surgical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Surgical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "67893826-a3f1-422a-a613-c0f82446b1fe",
+                    "leftValue": "={{ $json['Clinic or Hospital'] }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "empty"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1200,
+        544
+      ],
+      "id": "f25ef121-dd34-4c59-8439-d6b069598a66",
+      "name": "Switch Type"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. สร้างสมุดจด เพื่อนับว่าแต่ละเบอร์โผล่มากี่ครั้ง\nconst phoneCounts = {};\n\nitems.forEach(item => {\n  const phone = item.json['Phone Number']; // ตรวจสอบชื่อ Column ให้ตรงนะครับ\n  if (phone) {\n    // ถ้านับแล้วมีค่า ให้บวก 1, ถ้ายังไม่มีให้เริ่มที่ 0 แล้วบวก 1\n    phoneCounts[phone] = (phoneCounts[phone] || 0) + 1;\n  }\n});\n\n// 2. วนลูปอีกรอบ เพื่อแปะป้าย (Tag) ให้แต่ละแถว\nreturn items.map(item => {\n  const phone = item.json['Phone Number'];\n  const count = phoneCounts[phone] || 0;\n\n  // === กำหนดเงื่อนไขตรงนี้ ===\n  // ถ้าเบอร์นี้ปรากฏมากกว่า 1 ครั้ง (คือซ้ำ)\n  if (count > 1) {\n    item.json['Status'] = `⚠️ ซ้ำกับ HN อื่น (${count} รอบ)`; // สร้าง Column ใหม่ชื่อ Status\n  } else {\n    item.json['Status'] = 'ไม่ซ้ำ';\n  }\n\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        368
+      ],
+      "id": "dab3fc7a-b1cc-417c-8735-dd6572a6d061",
+      "name": "Check เบอร์ซ้ำ"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. สร้างสมุดจด เพื่อนับว่าแต่ละเบอร์โผล่มากี่ครั้ง\nconst phoneCounts = {};\n\nitems.forEach(item => {\n  const phone = item.json['Phone Number']; // ตรวจสอบชื่อ Column ให้ตรงนะครับ\n  if (phone) {\n    // ถ้านับแล้วมีค่า ให้บวก 1, ถ้ายังไม่มีให้เริ่มที่ 0 แล้วบวก 1\n    phoneCounts[phone] = (phoneCounts[phone] || 0) + 1;\n  }\n});\n\n// 2. วนลูปอีกรอบ เพื่อแปะป้าย (Tag) ให้แต่ละแถว\nreturn items.map(item => {\n  const phone = item.json['Phone Number'];\n  const count = phoneCounts[phone] || 0;\n\n  // === กำหนดเงื่อนไขตรงนี้ ===\n  // ถ้าเบอร์นี้ปรากฏมากกว่า 1 ครั้ง (คือซ้ำ)\n  if (count > 1) {\n    item.json['Status'] = `⚠️ ซ้ำกับ HN อื่น (${count} รอบ)`; // สร้าง Column ใหม่ชื่อ Status\n  } else {\n    item.json['Status'] = 'ไม่ซ้ำ';\n  }\n\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        560
+      ],
+      "id": "ee2adb31-f11e-43eb-833f-ae8916a4a4b5",
+      "name": "Check เบอร์ซ้ำ1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.flatMap(item => {\n  // 1. ดึงค่าเบอร์โทรออกมา\n  const rawPhone = item.json['Phone Number'];\n\n  // ถ้าไม่มีข้อมูลให้ข้าม\n  if (!rawPhone) {\n    return [item];\n  }\n\n  // 2. แยกเบอร์ด้วยลูกน้ำ (,) หรือ สแลช (/)\n  const phoneList = rawPhone.toString().split(/[,\\/]/).map(phone => {\n    \n    return phone.toString()\n      .trim()                  // ตัดช่องว่างหน้าหลัง\n      .replace(/[\\s-]/g, '')   // ลบขีด (-) และเว้นวรรค (space) ออกให้หมด\n      .replace(/^\\+66/, '0');  // ถ้าขึ้นต้นด้วย +66 เปลี่ยนเป็น 0 (ตัวอื่นไม่เปลี่ยน)\n  });\n\n  // 3. สร้างแถวใหม่ส่งกลับไป\n  return phoneList.map(cleanPhone => {\n    return {\n      json: {\n        ...item.json,\n        'Phone Number': cleanPhone \n      },\n      binary: item.binary \n    };\n  });\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        368
+      ],
+      "id": "6fa24b33-4945-4a49-90bc-d4d8b7077642",
+      "name": "ปรับแก้ไขเบอร์"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.flatMap(item => {\n  // 1. ดึงค่าเบอร์โทรออกมา\n  const rawPhone = item.json['Phone Number'];\n\n  // ถ้าไม่มีข้อมูลให้ข้าม\n  if (!rawPhone) {\n    return [item];\n  }\n\n  // 2. แยกเบอร์ด้วยลูกน้ำ (,) หรือ สแลช (/)\n  const phoneList = rawPhone.toString().split(/[,\\/]/).map(phone => {\n    \n    return phone.toString()\n      .trim()                  // ตัดช่องว่างหน้าหลัง\n      .replace(/[\\s-]/g, '')   // ลบขีด (-) และเว้นวรรค (space) ออกให้หมด\n      .replace(/^\\+66/, '0');  // ถ้าขึ้นต้นด้วย +66 เปลี่ยนเป็น 0 (ตัวอื่นไม่เปลี่ยน)\n  });\n\n  // 3. สร้างแถวใหม่ส่งกลับไป\n  return phoneList.map(cleanPhone => {\n    return {\n      json: {\n        ...item.json,\n        'Phone Number': cleanPhone \n      },\n      binary: item.binary \n    };\n  });\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        560
+      ],
+      "id": "24c95d53-6824-41e6-9a24-e4f4292750db",
+      "name": "ปรับแก้ไขเบอร์1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9363f535-54fa-4a13-95b0-a86160755ab5",
+              "leftValue": "={{ $json['Phone Number'].length }}",
+              "rightValue": "10",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -368,
+        560
+      ],
+      "id": "5fce4bfd-1466-4e4d-b39e-e4df802c864b",
+      "name": "เบอร์ = 10 หลัก1"
+    },
+    {
+      "parameters": {
+        "content": "### Extract Data from XLSX",
+        "height": 1024,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1632,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "1cdd9e83-c819-4d46-a25a-71fcd368f5ff",
+      "name": "Sticky Note",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "### Classify",
+        "height": 1024,
+        "width": 368,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1216,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "a1ab1271-1c0f-435a-b8a5-1054d065910c",
+      "name": "Sticky Note2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "### Cleansing Data",
+        "height": 1024,
+        "width": 592,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -816,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "aa4018eb-b9a7-4bc8-b4a2-dc4ec8b0c9cc",
+      "name": "Sticky Note3",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# **SMS Marketing Data Preparation**",
+        "height": 80,
+        "width": 560,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1296,
+        160
+      ],
+      "typeVersion": 1,
+      "id": "732745d8-e0ea-4066-86af-8024d07e8f62",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "Service Name",
+              "field2": "ชื่อ Service Name"
+            }
+          ]
+        },
+        "joinMode": "enrichInput1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1392,
+        576
+      ],
+      "id": "c43c1b71-7b44-498a-a0f1-bdf0c68aa11d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "report_claire",
+        "options": {
+          "headerRow": true,
+          "range": "1"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1568,
+        992
+      ],
+      "id": "976a8612-69b8-4e97-98bc-d2d86ffeb96a",
+      "name": "Report_Claire"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "report_slc",
+        "options": {
+          "headerRow": true,
+          "range": "1"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        368
+      ],
+      "id": "ac45f6d9-c788-4b1f-8269-0ae52fe6d806",
+      "name": "Report_SLC"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        992
+      ],
+      "id": "3ec78539-f06d-4b1b-bba3-c24ebc967962",
+      "name": "Remove Duplicates3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. สร้างสมุดจด เพื่อนับว่าแต่ละเบอร์โผล่มากี่ครั้ง\nconst phoneCounts = {};\n\nitems.forEach(item => {\n  const phone = item.json['Phone Number']; // ตรวจสอบชื่อ Column ให้ตรงนะครับ\n  if (phone) {\n    // ถ้านับแล้วมีค่า ให้บวก 1, ถ้ายังไม่มีให้เริ่มที่ 0 แล้วบวก 1\n    phoneCounts[phone] = (phoneCounts[phone] || 0) + 1;\n  }\n});\n\n// 2. วนลูปอีกรอบ เพื่อแปะป้าย (Tag) ให้แต่ละแถว\nreturn items.map(item => {\n  const phone = item.json['Phone Number'];\n  const count = phoneCounts[phone] || 0;\n\n  // === กำหนดเงื่อนไขตรงนี้ ===\n  // ถ้าเบอร์นี้ปรากฏมากกว่า 1 ครั้ง (คือซ้ำ)\n  if (count > 1) {\n    item.json['Status'] = `⚠️ ซ้ำกับ HN อื่น (${count} รอบ)`; // สร้าง Column ใหม่ชื่อ Status\n  } else {\n    item.json['Status'] = 'ไม่ซ้ำ';\n  }\n\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        992
+      ],
+      "id": "2fe1d5f2-ff3e-4785-b86d-a090ab9011be",
+      "name": "Check เบอร์ซ้ำ2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.flatMap(item => {\n  // 1. ดึงค่าเบอร์โทรออกมา\n  const rawPhone = item.json['Phone Number'];\n\n  // ถ้าไม่มีข้อมูลให้ข้าม\n  if (!rawPhone) {\n    return [item];\n  }\n\n  // 2. แยกเบอร์ด้วยลูกน้ำ (,) หรือ สแลช (/)\n  const phoneList = rawPhone.toString().split(/[,\\/]/).map(phone => {\n    \n    return phone.toString()\n      .trim()                  // ตัดช่องว่างหน้าหลัง\n      .replace(/[\\s-]/g, '')   // ลบขีด (-) และเว้นวรรค (space) ออกให้หมด\n      .replace(/^\\+66/, '0');  // ถ้าขึ้นต้นด้วย +66 เปลี่ยนเป็น 0 (ตัวอื่นไม่เปลี่ยน)\n  });\n\n  // 3. สร้างแถวใหม่ส่งกลับไป\n  return phoneList.map(cleanPhone => {\n    return {\n      json: {\n        ...item.json,\n        'Phone Number': cleanPhone \n      },\n      binary: item.binary \n    };\n  });\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        992
+      ],
+      "id": "80db39dd-4077-4503-b0d5-608e271b82cf",
+      "name": "ปรับแก้ไขเบอร์2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9363f535-54fa-4a13-95b0-a86160755ab5",
+              "leftValue": "={{ $json['Phone Number'].length }}",
+              "rightValue": "10",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -368,
+        992
+      ],
+      "id": "f8ff2a34-1030-4233-8cce-bc4f3b49911f",
+      "name": "เบอร์ = 10 หลัก2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "df152a55-2b17-40b9-9c88-baa3342c8926",
+              "leftValue": "={{ $json['Service Name'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "7798183f-f3a7-45b5-8bac-6120a0742a32",
+              "leftValue": "={{ $json['Customer Name'] }}",
+              "rightValue": "Customer Name",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -720,
+        752
+      ],
+      "id": "c02dfa3a-7cb3-4387-b0b5-b864684e3491",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9363f535-54fa-4a13-95b0-a86160755ab5",
+              "leftValue": "={{ $json['Phone Number'].length }}",
+              "rightValue": "10",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        368
+      ],
+      "id": "0908cc90-53d8-450d-9384-a41458127722",
+      "name": "เบอร์ = 10 หลัก"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01eb5eaf-3fd3-49b1-aa4e-306c0697a6ae",
+              "name": "Service Name",
+              "value": "={{ $json['Service Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6a6c440c-5014-4220-87a6-822ee30eea67",
+              "name": "Customer Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "281c94a2-e3eb-4047-8bed-71d6ccaaac44",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1392,
+        368
+      ],
+      "id": "c559e1cb-7195-4df9-ae39-13d2f6d1d253",
+      "name": "Cleansing Data"
+    },
+    {
+      "parameters": {
+        "batchSize": 500,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        352,
+        144
+      ],
+      "id": "e30d925e-d152-47f2-a797-8372f7ed1da6",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9553c74e-4896-4b0a-8f2a-d37df97865b2",
+              "name": "Phone Number",
+              "value": "={{ $('Clean for SMS Clinic').item.json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "03bf70da-2adc-40ea-ba17-83da729ff4de",
+              "name": "First Name",
+              "value": "={{ $('Check Reqirement Field').item.json['First Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "17847629-c26e-4f7b-8a3b-cf2870ee085e",
+              "name": "code",
+              "value": "={{ $('SMS Marketing (Clinic)').item.json.code }}",
+              "type": "string"
+            },
+            {
+              "id": "2295907e-474f-4144-a242-fe563664bee4",
+              "name": "detail",
+              "value": "={{ $json.detail }}",
+              "type": "string"
+            },
+            {
+              "id": "4edecf4b-1964-48d3-8092-09dcb1c58cb3",
+              "name": "result",
+              "value": "={{ $json.result }}",
+              "type": "string"
+            },
+            {
+              "id": "aa3b967e-e9b3-4311-b45d-0afad5c2fc6a",
+              "name": "From Account",
+              "value": "SLC.Clinic",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        352
+      ],
+      "id": "392d49f9-81a7-4e02-89f5-7c69a4962682",
+      "name": "Data1"
+    },
+    {
+      "parameters": {
+        "content": "# Check & Adjust",
+        "height": 1344,
+        "width": 464,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -192,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "6f8c9764-71c6-4f82-9cc0-e0e078a355a1",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "# Task",
+        "height": 1344,
+        "width": 528,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        288,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "2f7075e2-6e57-41df-b4bc-915d0f1bb09e",
+      "name": "Sticky Note10",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# SLC - Clinic",
+        "height": 80,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -144,
+        64
+      ],
+      "typeVersion": 1,
+      "id": "57414e8c-63b2-4cf6-a32d-0bb5394f994a",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "batchSize": 500,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        352,
+        528
+      ],
+      "id": "5663c27e-ffc5-4839-8d28-0f1717f48569",
+      "name": "Loop Over Items3"
+    },
+    {
+      "parameters": {
+        "content": "# SLC - Hospital",
+        "height": 80,
+        "width": 304,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -160,
+        448
+      ],
+      "typeVersion": 1,
+      "id": "65b395e2-bd04-4897-a277-d7110e8a8ccf",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "batchSize": 500,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        352,
+        944
+      ],
+      "id": "4679fe9a-5f28-4f39-a06f-61debf27339d",
+      "name": "Loop Over Items5"
+    },
+    {
+      "parameters": {
+        "content": "# Claire Aesthetic",
+        "height": 80,
+        "width": 304,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -160,
+        864
+      ],
+      "typeVersion": 1,
+      "id": "ab46a5a4-e27c-47c4-aea1-0cbc89ff0dc5",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "content": "# Report &  Result",
+        "height": 1344,
+        "width": 1344,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        848,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "4e85f94b-87e8-4e1c-9e60-16f1384e1320",
+      "name": "Sticky Note12",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "เนื้อหาที่ Fix \n- Campaign Name\n- URL\n- Sender Name",
+        "height": 192,
+        "width": 160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        112,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "1543a524-8fa8-4a78-ac93-4a601d78f7d7",
+      "name": "Sticky Note1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://portal-otp.smsmkt.com/api/send-message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "8b705ada0905eaca51dec8c7d6624eeb"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.Message }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json['Phone Number'] }}"
+            },
+            {
+              "name": "sender",
+              "value": "={{ $json['Sender Name'] }}"
+            },
+            {
+              "name": "send_date",
+              "value": "={{ $json['Date (Auto)'] }} {{ $json.Time }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json['URL (Optional)'] }}"
+            },
+            {
+              "name": "campaign_name",
+              "value": "={{ $json['Campaign Name'] }}"
+            },
+            {
+              "name": "expire",
+              "value": "00:15"
+            },
+            {
+              "name": "project_id"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        368,
+        352
+      ],
+      "id": "a9d2a58e-d760-4589-b450-8e6085936e04",
+      "name": "SMS Marketing (Clinic)",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://portal-otp.smsmkt.com/api/send-message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "8b705ada0905eaca51dec8c7d6624eeb"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.Message }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json['Phone Number'] }}"
+            },
+            {
+              "name": "sender",
+              "value": "={{ $json['Sender Name'] }}"
+            },
+            {
+              "name": "send_date",
+              "value": "={{ $json['Date (Auto)'] }} {{ $json.Time }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json['URL (Optional)'] }}"
+            },
+            {
+              "name": "campaign_name",
+              "value": "={{ $json['Campaign Name'] }}"
+            },
+            {
+              "name": "expire",
+              "value": "00:15"
+            },
+            {
+              "name": "project_id"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        496,
+        608
+      ],
+      "id": "ac22f88e-6282-4151-82d8-3340ea5b425f",
+      "name": "SMS Marketing (Hospital)",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://portal-otp.smsmkt.com/api/send-message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "8b705ada0905eaca51dec8c7d6624eeb"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.Message }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json['Phone Number'] }}"
+            },
+            {
+              "name": "sender",
+              "value": "={{ $json['Sender Name'] }}"
+            },
+            {
+              "name": "send_date",
+              "value": "={{ $json['Date (Auto)'] }} {{ $json.Time }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json['URL (Optional)'] }}"
+            },
+            {
+              "name": "campaign_name",
+              "value": "={{ $json['Campaign Name'] }}"
+            },
+            {
+              "name": "expire",
+              "value": "00:15"
+            },
+            {
+              "name": "project_id"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        512,
+        1008
+      ],
+      "id": "68453409-c855-4fde-a833-3006ae9c029a",
+      "name": "SMS Marketing (ClaireAesthetic)",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# **SMS Marketing Execution Step**",
+        "height": 80,
+        "width": 560,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "039598da-d83a-4b45-9d96-64e799796d82",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "Success",
+        "options": {
+          "fileName": "success.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        400
+      ],
+      "id": "2eeb0211-931f-4199-8032-352549fa5c9d",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "Fail",
+        "options": {
+          "fileName": "fail.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        688
+      ],
+      "id": "3ec2091f-ce97-4078-9673-c6f0d22dd73f",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "operation": "compress",
+        "binaryPropertyName": "={{ Object.keys($binary).join(\",\") }}",
+        "fileName": "report.zip",
+        "binaryPropertyOutput": "=data"
+      },
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.1,
+      "position": [
+        1856,
+        512
+      ],
+      "id": "30a52655-d68a-413c-bded-b1b4cd458069",
+      "name": "Compression"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "returnBinary",
+        "completionTitle": "Download Report",
+        "completionMessage": "Download Report",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        2000,
+        512
+      ],
+      "id": "668c99ba-89f8-4c90-8edd-490a573d428f",
+      "name": "Download Report",
+      "webhookId": "e29be030-02df-4a44-90a3-1b1a237bc5a3"
+    },
+    {
+      "parameters": {
+        "subject": "Testing SMS Marketing API",
+        "bodyContent": "Testing SMS Marketing API",
+        "additionalFields": {
+          "attachments": {
+            "attachments": [
+              {
+                "binaryPropertyName": "Success"
+              },
+              {
+                "binaryPropertyName": "Fail"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        768
+      ],
+      "id": "21083e03-94e8-4a8d-a9a6-96da530ef8ab",
+      "name": "Send a message",
+      "webhookId": "56fedd82-75e6-4746-bc6e-dd8f9829b9f5",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e324683e-f248-45fb-b11b-a897bddc5319",
+              "leftValue": "={{ $json.report_claire.filename }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1568,
+        800
+      ],
+      "id": "0fe37c00-fd6b-474b-bd63-1830607716cd",
+      "name": "file_Claire_not empty"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "729a3aef-030e-4809-9551-35b4ec0a2135",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "000",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        512
+      ],
+      "id": "21d83937-8329-4ef1-8ee3-cbfe12e9d294",
+      "name": "If Pass"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ebb5517-8a8b-4cae-b163-1900d30c6173",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "03722b4b-346c-4c26-91b2-b06de4445d95",
+              "name": "First Name",
+              "value": "={{ $json['First Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "4f2fbe7d-0e26-42b8-b4b6-f00146bf342d",
+              "name": "code",
+              "value": "={{ $json.code }}",
+              "type": "string"
+            },
+            {
+              "id": "ab6d916d-941a-4698-bc97-3ae91b94268c",
+              "name": "detail",
+              "value": "={{ $json.detail }}",
+              "type": "string"
+            },
+            {
+              "id": "54dd1686-ae20-4a7f-81c9-ab7f1015a38c",
+              "name": "Sent by Account",
+              "value": "={{ $json['From Account'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        400
+      ],
+      "id": "606d76e5-725f-441b-b9f3-62cf74591c18",
+      "name": "Success Sceneario"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ebb5517-8a8b-4cae-b163-1900d30c6173",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "03722b4b-346c-4c26-91b2-b06de4445d95",
+              "name": "First Name",
+              "value": "={{ $json['First Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "4f2fbe7d-0e26-42b8-b4b6-f00146bf342d",
+              "name": "code",
+              "value": "={{ $json.code }}",
+              "type": "string"
+            },
+            {
+              "id": "ab6d916d-941a-4698-bc97-3ae91b94268c",
+              "name": "detail",
+              "value": "={{ $json.detail }}",
+              "type": "string"
+            },
+            {
+              "id": "2b937635-00db-4125-a71f-47ac3e9ff315",
+              "name": "Sent by Account",
+              "value": "={{ $json['From Account'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        688
+      ],
+      "id": "954585e8-05a0-4ebe-8362-7b1fd3b7670e",
+      "name": "Fail Sceneario"
+    },
+    {
+      "parameters": {
+        "content": "### IF Success_Create Report",
+        "height": 192,
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        352
+      ],
+      "typeVersion": 1,
+      "id": "80ee1693-397f-40c3-9baa-fc3c06c5660e",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "### IF Fail_Create Reort",
+        "height": 192,
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        656
+      ],
+      "typeVersion": 1,
+      "id": "27fffe83-16f9-4416-bada-885d00694534",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "### Compress & Download",
+        "height": 176,
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1824,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "7ea0bf27-bdf1-40ed-92e5-4cb4ffdb4ed6",
+      "name": "Sticky Note13",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "### (Option 2) Send Email",
+        "height": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1600,
+        736
+      ],
+      "typeVersion": 1,
+      "id": "b4fd2dd9-34f0-42c9-beb2-a98f35cacca1",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7bc59040-2bf5-49ca-87c6-9772c194f9e4",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "f87d823b-2619-48c8-83bd-a0e57d3d044d",
+              "name": "Customer Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -992,
+        368
+      ],
+      "id": "920c73c8-73ae-4378-97d6-536cd81c4678",
+      "name": "Clean_Phone_Clinic"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7bc59040-2bf5-49ca-87c6-9772c194f9e4",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "f87d823b-2619-48c8-83bd-a0e57d3d044d",
+              "name": "Customer Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1008,
+        560
+      ],
+      "id": "227de7b7-56d0-4204-9bd9-3cfb11a5b776",
+      "name": "Clean_Phone_Hospital"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ef42d706-010b-46bd-bc6b-f54acfffc992",
+              "name": "Customer Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "281c94a2-e3eb-4047-8bed-71d6ccaaac44",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1392,
+        992
+      ],
+      "id": "fb7a3c01-7831-4f32-8004-1f4f283cb9ff",
+      "name": "Clean_Phone_Claire"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        496
+      ],
+      "id": "a03daf92-c982-4fe2-9653-ee220256e786",
+      "name": "Merge_All_Results"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1488,
+        512
+      ],
+      "id": "3d3d056b-6887-4c85-acc7-23114f03ec80",
+      "name": "Merge_All_Report"
+    },
+    {
+      "parameters": {
+        "jsCode": "// สร้างตัวแปรมารอรับไฟล์ทั้งหมด\nconst combinedBinaries = {};\n\n// วนลูปดูทุก Item ที่ส่งมา (Surgical, NonSurgical, Empty)\nitems.forEach(item => {\n  // ถ้า Item นั้นมีไฟล์แนบ (Binary)\n  if (item.binary) {\n    // ให้กวาดทุกไฟล์ใน Item นั้น มาใส่ในถุงรวมของเรา\n    for (const key in item.binary) {\n      combinedBinaries[key] = item.binary[key];\n    }\n  }\n});\n\n// ส่งออกไปแค่ 1 Item ที่มีไฟล์ครบทุกอัน\nreturn [\n  {\n    json: { message: \"Combined files successfully\" },\n    binary: combinedBinaries\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        512
+      ],
+      "id": "b032d816-f1a7-4ff5-984e-d79c6db1b9e1",
+      "name": "Merge Report to 1 List"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9553c74e-4896-4b0a-8f2a-d37df97865b2",
+              "name": "Phone Number",
+              "value": "={{ $('Clean for SMS Hospital').item.json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "03bf70da-2adc-40ea-ba17-83da729ff4de",
+              "name": "First Name",
+              "value": "={{ $('Check Reqirement Field1').item.json['First Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "17847629-c26e-4f7b-8a3b-cf2870ee085e",
+              "name": "code",
+              "value": "={{ $('SMS Marketing (Hospital)').item.json.code }}",
+              "type": "string"
+            },
+            {
+              "id": "2295907e-474f-4144-a242-fe563664bee4",
+              "name": "detail",
+              "value": "={{ $json.detail }}",
+              "type": "string"
+            },
+            {
+              "id": "4edecf4b-1964-48d3-8092-09dcb1c58cb3",
+              "name": "result",
+              "value": "={{ $json.result }}",
+              "type": "string"
+            },
+            {
+              "id": "96919133-21fb-4d8f-81b3-8eac21fdfa73",
+              "name": "From Account",
+              "value": "SLCHospital",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        656
+      ],
+      "id": "2191e2aa-6381-4ca4-be8b-d1147f4c24e3",
+      "name": "Data2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9553c74e-4896-4b0a-8f2a-d37df97865b2",
+              "name": "Phone Number",
+              "value": "={{ $('Clean for SMS Claire').item.json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "03bf70da-2adc-40ea-ba17-83da729ff4de",
+              "name": "First Name",
+              "value": "={{ $('Check Reqirement Field2').item.json['First Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "17847629-c26e-4f7b-8a3b-cf2870ee085e",
+              "name": "code",
+              "value": "={{ $('SMS Marketing (ClaireAesthetic)').item.json.code }}",
+              "type": "string"
+            },
+            {
+              "id": "2295907e-474f-4144-a242-fe563664bee4",
+              "name": "detail",
+              "value": "={{ $json.detail }}",
+              "type": "string"
+            },
+            {
+              "id": "4edecf4b-1964-48d3-8092-09dcb1c58cb3",
+              "name": "result",
+              "value": "={{ $json.result }}",
+              "type": "string"
+            },
+            {
+              "id": "17dcf1af-dd42-4048-8301-af043841cf40",
+              "name": "From Account",
+              "value": "ClairebySLC",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        1056
+      ],
+      "id": "20c1329f-bfc5-42e9-91c4-24db276088ab",
+      "name": "Data3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4caa9ed2-4fb0-47f3-9b51-dc7d02885f36",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "de8a07a1-3b14-47ee-aaea-02bc22e1606c",
+              "name": "First Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "81cbbfdd-0e0c-4b40-89df-33c479561bd3",
+              "name": "Message",
+              "value": "=สวัสดีคุณ {{ $json['Customer Name'] }} ทดสอบการส่ง SMS Marketing ด้วยระบบ API\nคลิก <TRACKING-URL> เพื่อตรวจสอบ",
+              "type": "string"
+            },
+            {
+              "id": "40d9a3ad-a10d-4beb-ad73-f918cdbcbd6b",
+              "name": "URL (Optional)",
+              "value": "=https://bit.ly/SLCCRM",
+              "type": "string"
+            },
+            {
+              "id": "56ca6830-a953-488f-b4cd-29cbb0665b56",
+              "name": "Date (Auto)",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "351c53d0-f3b0-4dd9-9b83-d6986a069e6b",
+              "name": "Time",
+              "value": "={{ $now.plus(7, 'minutes').format('HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "5d69a7c1-06b3-49e0-b576-1968d7d02c44",
+              "name": "Sender Name",
+              "value": "=SLCHospital",
+              "type": "string"
+            },
+            {
+              "id": "700ca8f7-a923-4f5d-9aa5-0fa3af4f3181",
+              "name": "Campaign Name",
+              "value": "={{ $('Var_CampaignName').item.json['Campaign Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        544
+      ],
+      "id": "0fb00745-6950-463f-8f4d-23cf597d0a86",
+      "name": "Clean for SMS Hospital"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4caa9ed2-4fb0-47f3-9b51-dc7d02885f36",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "de8a07a1-3b14-47ee-aaea-02bc22e1606c",
+              "name": "First Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "81cbbfdd-0e0c-4b40-89df-33c479561bd3",
+              "name": "Message",
+              "value": "=สวัสดีคุณ {{ $json['Customer Name'] }} ทดสอบการส่ง SMS Marketing ด้วยระบบ API คลิก <TRACKING-URL> เพื่อตรวจสอบ",
+              "type": "string"
+            },
+            {
+              "id": "40d9a3ad-a10d-4beb-ad73-f918cdbcbd6b",
+              "name": "URL (Optional)",
+              "value": "=https://bit.ly/SLCCRM",
+              "type": "string"
+            },
+            {
+              "id": "56ca6830-a953-488f-b4cd-29cbb0665b56",
+              "name": "Date (Auto)",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "351c53d0-f3b0-4dd9-9b83-d6986a069e6b",
+              "name": "Time",
+              "value": "={{ $now.plus(7, 'minutes').format('HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "5d69a7c1-06b3-49e0-b576-1968d7d02c44",
+              "name": "Sender Name",
+              "value": "=SLC.Clinic",
+              "type": "string"
+            },
+            {
+              "id": "700ca8f7-a923-4f5d-9aa5-0fa3af4f3181",
+              "name": "Campaign Name",
+              "value": "={{ $('Var_CampaignName').item.json['Campaign Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        160
+      ],
+      "id": "ed95e5fc-57fe-463b-9be4-9b1947658216",
+      "name": "Clean for SMS Clinic"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4caa9ed2-4fb0-47f3-9b51-dc7d02885f36",
+              "name": "Phone Number",
+              "value": "={{ $json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "de8a07a1-3b14-47ee-aaea-02bc22e1606c",
+              "name": "First Name",
+              "value": "={{ $json['Customer Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "81cbbfdd-0e0c-4b40-89df-33c479561bd3",
+              "name": "Message",
+              "value": "=สวัสดีคุณ {{ $json['Customer Name'] }} ทดสอบการส่ง SMS Marketing ด้วยระบบ API คลิก <TRACKING-URL> เพื่อตรวจสอบ",
+              "type": "string"
+            },
+            {
+              "id": "40d9a3ad-a10d-4beb-ad73-f918cdbcbd6b",
+              "name": "URL (Optional)",
+              "value": "=https://bit.ly/SLCCRM",
+              "type": "string"
+            },
+            {
+              "id": "56ca6830-a953-488f-b4cd-29cbb0665b56",
+              "name": "Date (Auto)",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "351c53d0-f3b0-4dd9-9b83-d6986a069e6b",
+              "name": "Time",
+              "value": "={{ $now.plus(7, 'minutes').format('HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "5d69a7c1-06b3-49e0-b576-1968d7d02c44",
+              "name": "Sender Name",
+              "value": "=ClairebySLC",
+              "type": "string"
+            },
+            {
+              "id": "700ca8f7-a923-4f5d-9aa5-0fa3af4f3181",
+              "name": "Campaign Name",
+              "value": "={{ $('Var_CampaignName').item.json['Campaign Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -144,
+        976
+      ],
+      "id": "c51de2a1-6da0-4a74-8eac-1a270b0b442c",
+      "name": "Clean for SMS Claire"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1d23b051-8b0a-44ce-8ce1-d3bcd94d94f8",
+              "leftValue": "={{ $json['Phone Number'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6edeb839-de5e-49dc-9052-0ae9b5a9955a",
+              "leftValue": "={{ $json['First Name'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5029e9b7-7727-4f9c-9882-492c23c4d5c8",
+              "leftValue": "={{ $json.Message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4a69f8be-3716-442f-9159-f602b529c58d",
+              "leftValue": "={{ $json['URL (Optional)'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        160
+      ],
+      "id": "29e3ed3d-9027-41f8-ae38-ff43cd5232cb",
+      "name": "Check Reqirement Field"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1d23b051-8b0a-44ce-8ce1-d3bcd94d94f8",
+              "leftValue": "={{ $json['Phone Number'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6edeb839-de5e-49dc-9052-0ae9b5a9955a",
+              "leftValue": "={{ $json['First Name'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5029e9b7-7727-4f9c-9882-492c23c4d5c8",
+              "leftValue": "={{ $json.Message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4a69f8be-3716-442f-9159-f602b529c58d",
+              "leftValue": "={{ $json['URL (Optional)'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        544
+      ],
+      "id": "ce2aaaf9-397c-47b1-a7ed-2c9440a1db72",
+      "name": "Check Reqirement Field1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1d23b051-8b0a-44ce-8ce1-d3bcd94d94f8",
+              "leftValue": "={{ $json['Phone Number'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6edeb839-de5e-49dc-9052-0ae9b5a9955a",
+              "leftValue": "={{ $json['First Name'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5029e9b7-7727-4f9c-9882-492c23c4d5c8",
+              "leftValue": "={{ $json.Message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4a69f8be-3716-442f-9159-f602b529c58d",
+              "leftValue": "={{ $json['URL (Optional)'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        976
+      ],
+      "id": "cf716da7-7f5a-48bb-87cd-a4272a0597af",
+      "name": "Check Reqirement Field2"
+    },
+    {
+      "parameters": {
+        "content": "### Import Data",
+        "height": 688,
+        "width": 406,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2064,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "6b21f078-0f95-4e9d-bd3d-66ab83cbdfaa",
+      "name": "Sticky Note7",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "formTitle": "Import ข้อมูลเพื่อ Automate นำส่ง SMS Marketing for SLC",
+        "formDescription": "นำเข้าข้อมูล\n- HN Report (SLC / Claire)\n- Data เพื่อแยกระหว่าง Non Surgical/ Surgical\n\nเพื่อ Automate Output สำหรับนำส่ง SMS Marketing",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "Campaign Name (กรณีต้องกำหนด)",
+              "fieldLabel": "Campaign Name (กรณีต้องกำหนด)"
+            },
+            {
+              "fieldName": "report_slc",
+              "fieldLabel": "report_slc",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".xlsx",
+              "requiredField": true
+            },
+            {
+              "fieldName": "report_claire",
+              "fieldLabel": "report_claire",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".xlsx"
+            },
+            {
+              "fieldName": "data",
+              "fieldLabel": "data",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".xlsx",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "smsmkt"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        -1984,
+        800
+      ],
+      "id": "d61689b4-b8a1-4ea8-91cb-54bc9c255596",
+      "name": "On form submission1",
+      "webhookId": "0ca12530-11dc-4b9c-9f2b-0383f15d87ec"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Type of Service": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Empty": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Type": {
+      "main": [
+        [
+          {
+            "node": "Clean_Phone_Clinic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clean_Phone_Hospital",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates1": {
+      "main": [
+        [
+          {
+            "node": "Check เบอร์ซ้ำ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Check เบอร์ซ้ำ1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check เบอร์ซ้ำ": {
+      "main": [
+        [
+          {
+            "node": "เบอร์ = 10 หลัก",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check เบอร์ซ้ำ1": {
+      "main": [
+        [
+          {
+            "node": "เบอร์ = 10 หลัก1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ปรับแก้ไขเบอร์": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ปรับแก้ไขเบอร์1": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "เบอร์ = 10 หลัก1": {
+      "main": [
+        [
+          {
+            "node": "Clean for SMS Hospital",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Switch Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report_SLC": {
+      "main": [
+        [
+          {
+            "node": "Cleansing Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report_Claire": {
+      "main": [
+        [
+          {
+            "node": "Clean_Phone_Claire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates3": {
+      "main": [
+        [
+          {
+            "node": "Check เบอร์ซ้ำ2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check เบอร์ซ้ำ2": {
+      "main": [
+        [
+          {
+            "node": "เบอร์ = 10 หลัก2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ปรับแก้ไขเบอร์2": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "เบอร์ = 10 หลัก2": {
+      "main": [
+        [
+          {
+            "node": "Clean for SMS Claire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "เบอร์ = 10 หลัก": {
+      "main": [
+        [
+          {
+            "node": "Clean for SMS Clinic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleansing Data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Merge_All_Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMS Marketing (Clinic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items3": {
+      "main": [
+        [
+          {
+            "node": "Merge_All_Results",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "SMS Marketing (Hospital)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items5": {
+      "main": [
+        [
+          {
+            "node": "Merge_All_Results",
+            "type": "main",
+            "index": 2
+          }
+        ],
+        [
+          {
+            "node": "SMS Marketing (ClaireAesthetic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Marketing (Clinic)": {
+      "main": [
+        [
+          {
+            "node": "Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Marketing (Hospital)": {
+      "main": [
+        [
+          {
+            "node": "Data2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Marketing (ClaireAesthetic)": {
+      "main": [
+        [
+          {
+            "node": "Data3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Merge_All_Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Merge_All_Report",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Compression": {
+      "main": [
+        [
+          {
+            "node": "Download Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "file_Claire_not empty": {
+      "main": [
+        [
+          {
+            "node": "Report_Claire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Pass": {
+      "main": [
+        [
+          {
+            "node": "Success Sceneario",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail Sceneario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success Sceneario": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail Sceneario": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean_Phone_Clinic": {
+      "main": [
+        [
+          {
+            "node": "ปรับแก้ไขเบอร์",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean_Phone_Hospital": {
+      "main": [
+        [
+          {
+            "node": "ปรับแก้ไขเบอร์1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean_Phone_Claire": {
+      "main": [
+        [
+          {
+            "node": "ปรับแก้ไขเบอร์2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge_All_Results": {
+      "main": [
+        [
+          {
+            "node": "If Pass",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge_All_Report": {
+      "main": [
+        [
+          {
+            "node": "Merge Report to 1 List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Report to 1 List": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Compression",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean for SMS Hospital": {
+      "main": [
+        [
+          {
+            "node": "Check Reqirement Field1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean for SMS Clinic": {
+      "main": [
+        [
+          {
+            "node": "Check Reqirement Field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean for SMS Claire": {
+      "main": [
+        [
+          {
+            "node": "Check Reqirement Field2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Reqirement Field": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Reqirement Field1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Reqirement Field2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission1": {
+      "main": [
+        [
+          {
+            "node": "Report_SLC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Type of Service",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "file_Claire_not empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "11c91e92-a586-4ffe-9194-c66c0536060e",
+  "meta": {
+    "instanceId": "cdd7d60d2b9aa975551a065608386a12823332afa44fa8692e3b6437b2496071"
+  },
+  "id": "V4CQK1sqUU9cXAch",
+  "tags": [
+    {
+      "updatedAt": "2025-12-25T07:31:48.634Z",
+      "createdAt": "2025-12-25T07:31:48.634Z",
+      "id": "xHq4OnyWRB5t6FeB",
+      "name": "Use"
+    }
+  ]
+}
