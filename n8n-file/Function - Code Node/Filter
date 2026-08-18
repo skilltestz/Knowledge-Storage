@@ -1,0 +1,30 @@
+const allItems = items;
+
+return allItems.filter(item => {
+  // 1. ดึงค่ามาทำความสะอาด (รองรับทั้งตัวพิมพ์เล็กและใหญ่)
+  // เช็คทั้ง 'Payment' และ 'payment' กันพลาดเรื่องชื่อ Column
+  const statusRaw = item.json['Status'] || item.json['status'];
+  const paymentRaw = item.json['Payment'] || item.json['payment'];
+
+  // แปลงเป็นตัวเล็กให้หมด และตัดช่องว่างหน้าหลัง
+  const status = String(statusRaw || '').trim().toLowerCase();
+  const payment = String(paymentRaw || '').trim().toLowerCase();
+
+  // -------------------------------------------------------
+  // 2. กำหนดเงื่อนไข "ตัวร้าย" (Bad Guy) ที่เราจะตัดทิ้ง
+  // -------------------------------------------------------
+  
+  // เงื่อนไข A: Status เป็นคำว่า 'void'
+  const isVoid = (status === 'void');
+
+  // เงื่อนไข B: Payment เป็นคำว่า 'deposit'
+  const isDeposit = (payment === 'deposit');
+
+  // 3. การตัดสินใจ (Decision)
+  // ถ้าเข้าเงื่อนไข A "หรือ" เงื่อนไข B = ให้ตัดทิ้ง (return false)
+  if (isVoid || isDeposit) {
+    return false; // ❌ ทิ้งไป
+  }
+
+  return true; // ✅ เก็บไว้ (ถ้าไม่เข้าเงื่อนไขข้างบนเลย)
+});
