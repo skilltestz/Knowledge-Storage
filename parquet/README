@@ -22,3 +22,57 @@ SOURCES: list[Source] = [
 // ----------------------------------------------
 วิธีใช้งาน
 อ่านจาก Export All
+อธิบายทีละส่วนของ dump_all.py:
+# Header (1-9) — docstring บอกวิธีรัน: python dump_all.py
+# Import (11-15)
+
+from pathlib import Path
+import time
+import polars as pl
+"""
+Path จัดการ path, time จับเวลารัน, polars = library หลักอ่าน parquet
+"""
+# Path setup (17-18)
+
+PQ = Path(__file__).parent / "parquet" / "history_purchase.parquet"
+OUT = Path.home() / "Downloads" / "history_purchase_all.xlsx"
+"""
+PQ = ไฟล์ต้นทาง (อยู่โฟลเดอร์เดียวกับ script), OUT = ไฟล์ปลายทาง Excel → เปลี่ยน path/ชื่อไฟล์ output ได้ตรงนี้
+"""
+
+# Config การ print (20-25)
+
+pl.Config(tbl_cols=-1, tbl_rows=20, ...)
+
+"""
+สั่ง polars ตอน print DataFrame ให้โชว์ทุกคอลัมน์ (ไม่ตัด ...) และ 20 แถว (10 หัว+10 ท้าย) — ส่วนนี้แค่ควบคุมการแสดงผลบนจอ ไม่กระทบข้อมูลจริง
+"""
+
+# 1. โหลดข้อมูล (28-30)
+
+df = pl.read_parquet(PQ)
+
+"""
+อ่านทั้งไฟล์เข้า memory แบบ eager (ตรงข้ามกับ scan_parquet ที่เป็น lazy) — ได้ DataFrame เต็ม 396,974 แถว × 33 คอลัมน์
+"""
+
+# 2. inspect (32-49) — ส่วนนี้แค่ print ดูข้อมูล ไม่แก้ df:
+"""
+print schema (ชื่อคอลัมน์ + dtype)
+print ตัว DataFrame (หัว-ท้าย)
+print min/max ของ Receipt Date
+loop print ค่า distinct ของ 7 คอลัมน์ที่ใช้ filter บ่อย (Round, BU, Branch Name, ...)
+
+ลบส่วนนี้ทิ้งได้เลยถ้าไม่ต้องการดูละเอียด ไม่กระทบ output
+"""
+
+# 3. เขียนไฟล์ (51-59)
+
+FULL_DUMP = True
+out_df = df if FULL_DUMP else df.head(5_000)
+out_df.write_excel(OUT, autofit=True)
+
+"""
+FULL_DUMP = True → เขียนทุกแถว (ช้า ~5 นาที เพราะ Excel format เขียนช้า)
+FULL_DUMP = False → เขียนแค่ 5,000 แถวแรก (เร็ว ~3 วิ) ใช้ตอนอยากดูตัวอย่างเร็วๆ
+"""
