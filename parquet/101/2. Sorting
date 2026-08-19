@@ -1,0 +1,8 @@
+การ Sorting Column เดียว
+# เรียงลำดับตาม price จากมากไปน้อย (descending=True)
+df_sorted = df.sort("price", descending=True)
+
+# เรียงลำดับหลายคอลัมน์
+df_multi_sort = df.sort(by=["category", "price"], descending=[False, True])
+# category = False
+# price = True
