@@ -1,0 +1,22 @@
+import polars as pl
+
+df = pl.DataFrame({
+    "sku": ["SKU-01", "SKU-02", "SKU-01", "SKU-03", "SKU-02"],
+    "category": ["Fashion", "Tech", "Fashion", "Food", "Tech"],
+    "price": [500, 1200, 500, 150, 1200],
+    "qty": [2, 1, 4, 10, 3]
+})
+
+result = (
+    df.filter((pl.col("category") == "Tech") & (pl.col("qty") > 1))
+    .select(["sku", "price", "qty"])
+)
+
+print(result)
+
+
+คำอธิบายขั้นตอน:
+df.filter(...): กรองแถวข้อมูลโดยใส่เงื่อนไขพร้อมกัน 2 ข้อด้วยเครื่องหมาย &
+pl.col("category") == "Tech": เอาเฉพาะหมวด Tech
+pl.col("qty") > 1: เอาเฉพาะรายการที่มีจำนวนมากกว่า 1 ชิ้น
+.select(["sku", "price", "qty"]): ดึงเฉพาะ 3 คอลัมน์นี้ออกมาใช้งาน ตัดคอลัมน์ category ทิ้งไป
