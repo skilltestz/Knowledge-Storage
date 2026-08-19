@@ -1,0 +1,26 @@
+เริ่มจากทดลองสร้าง Data Frame
+import polars as pl
+
+# สร้าง DataFrame จาก Dictionary
+df = pl.DataFrame({
+    "sku": ["SKU-01", "SKU-02", "SKU-01", "SKU-03", "SKU-02"],
+    "category": ["Fashion", "Tech", "Fashion", "Food", "Tech"],
+    "price": [500, 1200, 500, 150, 1200],
+    "qty": [2, 1, 4, 10, 3]
+})
+
+# 1. select: เลือกเฉพาะ sku และ price
+df_selected = df.select(["sku", "price"])
+
+# 2. with_columns: คำนวณยอดขายรวม (price * qty) เพิ่มเป็นคอลัมน์ 'total_sales'
+df_calculated = df.with_columns(
+    (pl.col("price") * pl.col("qty")).alias("total_sales")
+)
+
+# 3. filter: กรองเฉพาะ category ที่เป็น 'Tech' และ qty > 1
+df_filtered = df.filter(
+    (pl.col("category") == "Tech") & (pl.col("qty") > 1)
+)
+
+print(df_calculated) # df, df_selected , df_filtered 
+input("กรุณากด Enter เพื่อยืนยัน") # เพื่อแสดง Terminal ค้างไว้
