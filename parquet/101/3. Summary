@@ -1,0 +1,39 @@
+df = pl.DataFrame({
+    "sku": ["SKU-01", "SKU-02", "SKU-01", "SKU-03", "SKU-02"],
+    "category": ["Fashion", "Tech", "Fashion", "Food", "Tech"],
+    "price": [500, 1200, 500, 150, 1200],
+    "qty": [2, 1, 4, 10, 3]
+})
+
+summary = (
+    df.with_columns((pl.col("price") * pl.col("qty")).alias("total_sales"))
+    .group_by("category")
+    .agg([
+        pl.col("total_sales").sum().alias("sum_sales"),
+        pl.col("qty").mean().alias("avg_qty"),
+        pl.col("sku").count().alias("transaction_count")
+    ])
+    .sort("sum_sales", descending=True)
+)
+
+print(summary)
+
+
+# คำอธิบาย
+จาก Dataframe นี้
+df = pl.DataFrame({
+    "sku": ["SKU-01", "SKU-02", "SKU-01", "SKU-03", "SKU-02"],
+    "category": ["Fashion", "Tech", "Fashion", "Food", "Tech"],
+    "price": [500, 1200, 500, 150, 1200],
+    "qty": [2, 1, 4, 10, 3]
+})
+
+ใช้ with_columns เพื่อสร้าง columnใหม่ เพื่อหา total_sales โดยใช้คอลั่ม price * qty = ชือ Column total_sales
+จับกลุ่มโดย column category
+Aggregate หลายตัวพร้อมกันในคำสั่งเดียว
+  ผลรวมของ column total_sales ภายใต้ column sum_sales
+  ค่ากลางของ column qty ภายใต้ column avg.qty
+  นับจำนวน column sku ภายใต้ transaction_count
+
+  sort ยอดขาย จากมากไปน้อย
+แสดงผล
