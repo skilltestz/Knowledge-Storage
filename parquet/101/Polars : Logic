@@ -5,3 +5,39 @@
              └──> 4. ทำ Pivot Table สรุปผล (Group By & Aggregate)
                   └──> 5. เรียงลำดับ (Sort)
                        └──> 6. เซฟออก (Save File)
+
+Full Code
+import polars as pl
+
+# 1. โหลดข้อมูลจากไฟล์ Parquet ตรงๆ
+df = pl.read_parquet("sales_data.parquet")
+
+# 2. ปรุงข้อมูลเป็นขั้นตอนต่อกัน (Chaining)
+summary = (
+    df
+    # ขั้นที่ 1: กรองเอาเฉพาะออเดอร์ที่สำเร็จ (Filter)
+    .filter(pl.col("status") == "COMPLETED")
+    
+    # ขั้นที่ 2: สร้างคอลัมน์ยอดขายรวม = ราคา * จำนวน (With Columns)
+    .with_columns(
+        (pl.col("price") * pl.col("qty")).alias("total_sales")
+    )
+    
+    # ขั้นที่ 3: จับกลุ่มตามหมวดหมู่ (Pivot Table: Rows)
+    .group_by("category")
+    
+    # ขั้นที่ 4: คำนวณค่าทางสถิติ (Pivot Table: Values)
+    .agg([
+        pl.col("total_sales").sum().alias("sum_sales"),
+        pl.col("qty").mean().alias("avg_qty"),
+        pl.col("order_id").count().alias("transaction_count")
+    ])
+    
+    # ขั้นที่ 5: เรียงลำดับยอดขายจากมากไปน้อย (Sort)
+    .sort("sum_sales", descending=True)
+)
+
+# 3. บันทึกผลลัพธ์ออกเป็นไฟล์ใหม่
+summary.write_parquet("monthly_sales_summary.parquet")
+
+print(summary)
