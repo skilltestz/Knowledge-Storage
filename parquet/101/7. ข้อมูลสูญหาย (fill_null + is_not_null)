@@ -1,0 +1,22 @@
+import polars as pl
+
+df = pl.DataFrame({
+    "sku": ["SKU-01", "SKU-02", "SKU-03", None],
+    "price": [500.0, None, 150.0, 200.0],
+    "qty": [2, 1, None, 4]
+})
+
+result = (
+    df.filter(pl.col("sku").is_not_null())
+    .with_columns([
+        pl.col("price").fill_null(strategy="mean"),
+        pl.col("qty").fill_null(0)
+    ])
+)
+
+print(result)
+
+คำอธิบายขั้นตอน:
+df.filter(pl.col("sku").is_not_null()): กรองแถวที่คอลัมน์ sku ไม่มีค่า (ตัดแถวที่เป็น None ทิ้งไป)
+pl.col("price").fill_null(strategy="mean"): หากคอลัมน์ price เจอค่าว่าง ให้เติมด้วยค่าเฉลี่ยของคอลัมน์นั้นแทน (500 + 150 / 2 = 325.0)
+pl.col("qty").fill_null(0): หากคอลัมน์ qty เจอค่าว่าง ให้แทนที่ด้วยเลข 0
