@@ -1,0 +1,7 @@
+วิธีจำ Logic การเขียน Polars ให้ง่ายที่สุด ให้มองเหมือน "การเปิดไฟล์ Excel แล้วทำ Pivot Table ทีละ Step" โดยจำ Flow หลักเพียง 6 ขั้นตอน:
+1. โหลดไฟล์ (Open File) 
+   └──> 2. กรองแถว (Filter Rows)
+        └──> 3. แทรกคอลัมน์คำนวณ (New Columns)
+             └──> 4. ทำ Pivot Table สรุปผล (Group By & Aggregate)
+                  └──> 5. เรียงลำดับ (Sort)
+                       └──> 6. เซฟออก (Save File)
