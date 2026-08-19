@@ -1,0 +1,26 @@
+import polars as pl
+
+df = pl.DataFrame({
+    "category": ["Tech", "Tech", "Fashion", "Fashion"],
+    "sku": ["SKU-01", "SKU-02", "SKU-03", "SKU-04"],
+    "sales": [3000, 7000, 2000, 8000]
+})
+
+result = (
+    df.with_columns([
+        # หายอดรวมแยกตาม category โดยไม่ยุบแถว
+        pl.col("sales").sum().over("category").alias("category_total_sales"),
+        
+        # หาสัดส่วนยอดขายของแต่ละ SKU เทียบกับยอดรวมของ Category ตัวเอง
+        (pl.col("sales") / pl.col("sales").sum().over("category") * 100)
+        .round(2)
+        .alias("pct_of_category")
+    ])
+)
+
+print(result)
+
+คำอธิบายขั้นตอน:
+
+pl.col("sales").sum().over("category"): คำนวณ SUM(sales) แยกตามแต่ละ category (เทียบเท่า SUM(sales) OVER(PARTITION BY category) ใน SQL) โดยข้อมูลยังคงอยู่ครบ 4 แถวเดิม
+(pl.col("sales") / ... * 100).round(2): นำยอดขายของแต่ละแถวมาหารด้วยผลรวมกลุ่ม แล้วคูณ 100 พร้อมปัดเศษทศนิยม 2 ตำแหน่ง ตั้งชื่อคอลัมน์เป็น pct_of_category
