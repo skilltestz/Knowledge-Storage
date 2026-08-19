@@ -1,0 +1,7 @@
+# --- เขียนไฟล์ ---
+df.write_csv("data.csv")
+df.write_parquet("data.parquet", compression="zstd")
+
+# --- อ่านไฟล์ ---
+df_from_csv = pl.read_csv("data.csv")
+df_from_parquet = pl.read_parquet("data.parquet")
