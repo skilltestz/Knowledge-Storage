@@ -1,3 +1,13 @@
 Job Order Interface แปลง Job UUID > Date + Time Stamp
 
 =DATE(1970,1,1) + ((HEX2DEC(MID(A1,16,3))*2^48 + HEX2DEC(MID(A1,10,4))*2^32 + HEX2DEC(LEFT(A1,8))) /10000000 - 12219292800) /86400 + 7/24
+
+
+แบบคำนวณชั่วโมงโดยตรง (รองรับการข้ามเที่ยงคืน 23:00 - 00:00 ด้วย MOD):
+
+Excel
+=TEXT(HOUR(A2), "00") & ":00 - " & TEXT(MOD(HOUR(A2)+1, 24), "00") & ":00"
+แบบปัดเศษเวลาด้วย FLOOR (เหมาะกับข้อมูลที่เป็น Time Serial Number แท้):
+
+Excel
+=TEXT(FLOOR(A2, 1/24), "hh:mm") & " - " & TEXT(FLOOR(A2, 1/24) + 1/24, "hh:mm")
