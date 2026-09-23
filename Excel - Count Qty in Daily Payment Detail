@@ -72,16 +72,20 @@ DAX Formula
     'Range 1'[Quantity]
 )
 
-V2 นับกรณี 1 Receipt คีย์Package เดียวกันแบบแยกกัน
+-
+
 =SUMX(
-    ADDCOLUMNS(
-        SUMMARIZE(
-            'rawdata',
-            'rawdata'[Receipt ID],
-            'rawdata'[Package ID],
-            'rawdata'[Product ID]
-        ),
-        "@MaxQty", CALCULATE(MAX('rawdata'[Quantity]))
+    SUMMARIZE(
+        'Range 1',
+        'Range 1'[Receipt ID],
+        'Range 1'[Package ID],
+        'Range 1'[Quantity]
     ),
-    [@MaxQty]
+    'Range 1'[Quantity]
+        * CALCULATE(
+            MAXX(
+                VALUES('Range 1'[Product ID]),
+                CALCULATE(COUNTROWS('Range 1'))
+            )
+        )
 )
