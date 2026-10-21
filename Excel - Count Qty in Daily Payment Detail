@@ -76,19 +76,19 @@ DAX Formula
 
 =SUMX(
     SUMMARIZE(
-        'Range 1',
-        'Range 1'[Receipt ID],
-        'Range 1'[Package ID],
-        'Range 1'[Quantity]
+        'Range',
+        'Range'[Receipt ID],
+        'Range'[Package ID],
+        'Range'[Quantity]
     ),
     IF(
-        'Range 1'[Package ID] = BLANK(),
-        CALCULATE(SUM('Range 1'[Quantity])),
-        'Range 1'[Quantity]
+        'Range'[Package ID] = BLANK(),
+        CALCULATE(SUM('Range'[Quantity])),
+        'Range'[Quantity]
             * CALCULATE(
                 MAXX(
-                    VALUES('Range 1'[Product ID]),
-                    CALCULATE(COUNTROWS('Range 1'))
+                    VALUES('Range'[Product ID]),
+                    CALCULATE(COUNTROWS('Range'))
                 )
             )
     )
