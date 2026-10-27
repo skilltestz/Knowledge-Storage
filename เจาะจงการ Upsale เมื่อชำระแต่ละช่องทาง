@@ -12,7 +12,7 @@ Branch Sale
 กรองแถวที่ PaymentType เป็นประเภท voucher
 SLC: gift voucher, gift voucher Tiktok, GV 1BK, Lazada, ซื้อ voucher ผ่าน Gowabi
 Lumie: Gift Voucher (เวอร์ชันรวม Shopee ให้เพิ่ม Shopee)
-สร้างคีย์ HN-วันที่ = Customer ID & "-" & Receipt Date แบบเดียวกับ Column A ใน Sheet1 ของคุณ
+สร้างคีย์ HN-วันที่ = Customer ID & "-" & Receipt Date แบบเดียวกับ Column A ใน Sheet1 ของคุณ (HN1234-date แบบ number)
 ลบคีย์ที่ซ้ำ จะได้รายการ "ครั้งที่มาแลก"
 
 ขั้นที่ 2 — หายอดซื้อเพิ่มของครั้งนั้น
